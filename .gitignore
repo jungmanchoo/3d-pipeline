@@ -1,0 +1,23 @@
+__pycache__/
+.pytest_cache/
+.DS_Store
+# 다시 만들 수 있는 결과물
+store/
+out/
+# 상품 사진은 브랜드 저작물이라 올리지 않는다. 비공개 레포에서 공유하려면 아래 네 줄을 지운다.
+products/*/*.jpg
+products/*/*.jpeg
+products/*/*.png
+products/*/*.webp
+scenarios/*/*.jpg
+scenarios/*/*.png
+store_studio/
+studio_work/
+under/*/*.png
+bench_products/
+bench_result.md
+lag.db
+
+# 후드 만들기에 받는 외부 코드와 결과
+third_party/
+artifacts/

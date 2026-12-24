@@ -1,0 +1,15 @@
+{
+  "source": "made up",
+  "garment": "shirt",
+  "length_reference": "hps",
+  "raw": {
+    "S": {"총장": 72, "어깨너비": 44, "가슴단면": 53, "소매길이": 60},
+    "M": {"총장": 74, "어깨너비": 46, "가슴단면": 56, "소매길이": 61},
+    "L": {"총장": 76, "어깨너비": 48, "가슴단면": 59, "소매길이": 62}
+  },
+  "expected": {
+    "S": {"total_length": 72.0, "shoulder_width": 44.0, "chest_circumference": 106.0, "sleeve_length": 60.0},
+    "M": {"total_length": 74.0, "shoulder_width": 46.0, "chest_circumference": 112.0, "sleeve_length": 61.0},
+    "L": {"total_length": 76.0, "shoulder_width": 48.0, "chest_circumference": 118.0, "sleeve_length": 62.0}
+  }
+}

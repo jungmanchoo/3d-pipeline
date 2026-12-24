@@ -1,0 +1,171 @@
+{
+  "$defs": {
+    "BlowupChecks": {
+      "additionalProperties": false,
+      "properties": {
+        "max_bbox_overshoot_cm": {
+          "title": "Max Bbox Overshoot Cm",
+          "type": "number"
+        },
+        "max_edge_ratio": {
+          "minimum": 0,
+          "title": "Max Edge Ratio",
+          "type": "number"
+        },
+        "nan_count": {
+          "minimum": 0,
+          "title": "Nan Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "nan_count",
+        "max_edge_ratio",
+        "max_bbox_overshoot_cm"
+      ],
+      "title": "BlowupChecks",
+      "type": "object"
+    },
+    "Calculator": {
+      "enum": [
+        "garmentcode",
+        "nedo",
+        "newton"
+      ],
+      "title": "Calculator",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Contents of artifacts/<job_hash>/metrics.json.",
+  "properties": {
+    "blowup": {
+      "$ref": "#/$defs/BlowupChecks"
+    },
+    "body_mesh_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Body Mesh Hash",
+      "type": "string"
+    },
+    "calculator": {
+      "$ref": "#/$defs/Calculator"
+    },
+    "drape_time_median_s": {
+      "exclusiveMinimum": 0,
+      "title": "Drape Time Median S",
+      "type": "number"
+    },
+    "drape_times_s": {
+      "items": {
+        "exclusiveMinimum": 0,
+        "type": "number"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Drape Times S",
+      "type": "array"
+    },
+    "ease_cm": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "propertyNames": {
+        "enum": [
+          "shoulder_width",
+          "chest_circumference",
+          "waist_circumference",
+          "total_length",
+          "sleeve_length",
+          "hip_circumference",
+          "front_rise",
+          "back_rise",
+          "thigh_circumference",
+          "hem_circumference"
+        ]
+      },
+      "title": "Ease Cm",
+      "type": "object"
+    },
+    "env_name": {
+      "minLength": 1,
+      "title": "Env Name",
+      "type": "string"
+    },
+    "env_sha": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Env Sha",
+      "type": "string"
+    },
+    "git_sha": {
+      "pattern": "^[0-9a-f]{7,64}$",
+      "title": "Git Sha",
+      "type": "string"
+    },
+    "gpu": {
+      "minLength": 1,
+      "title": "Gpu",
+      "type": "string"
+    },
+    "host": {
+      "minLength": 1,
+      "title": "Host",
+      "type": "string"
+    },
+    "pattern_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Pattern Hash",
+      "type": "string"
+    },
+    "penetration_count": {
+      "minimum": 0,
+      "title": "Penetration Count",
+      "type": "integer"
+    },
+    "pinned_shas": {
+      "additionalProperties": {
+        "pattern": "^[0-9a-f]{7,64}$",
+        "type": "string"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Pinned Shas",
+      "type": "object"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "seam_hem_cm": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Seam Hem Cm",
+      "type": "object"
+    }
+  },
+  "required": [
+    "calculator",
+    "host",
+    "gpu",
+    "env_name",
+    "env_sha",
+    "pinned_shas",
+    "git_sha",
+    "body_mesh_hash",
+    "pattern_hash",
+    "drape_times_s",
+    "drape_time_median_s",
+    "penetration_count",
+    "blowup",
+    "ease_cm",
+    "seam_hem_cm"
+  ],
+  "title": "Metrics",
+  "type": "object"
+}

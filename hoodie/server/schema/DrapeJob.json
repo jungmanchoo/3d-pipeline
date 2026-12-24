@@ -1,0 +1,124 @@
+{
+  "$defs": {
+    "Calculator": {
+      "enum": [
+        "garmentcode",
+        "nedo",
+        "newton"
+      ],
+      "title": "Calculator",
+      "type": "string"
+    },
+    "FileRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "pattern": "^([^./\\\\:][^/\\\\:]*|\\.[^./\\\\:][^/\\\\:]*|\\.\\.[^/\\\\:]+)(/([^./\\\\][^/\\\\]*|\\.[^./\\\\][^/\\\\]*|\\.\\.[^/\\\\]+))*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "FileRef",
+      "type": "object"
+    },
+    "MaterialBundle": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "params"
+      ],
+      "title": "MaterialBundle",
+      "type": "object"
+    },
+    "Pose": {
+      "enum": [
+        "A45"
+      ],
+      "title": "Pose",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "body_ref": {
+      "$ref": "#/$defs/FileRef"
+    },
+    "calculator": {
+      "$ref": "#/$defs/Calculator"
+    },
+    "host": {
+      "minLength": 1,
+      "title": "Host",
+      "type": "string"
+    },
+    "material": {
+      "$ref": "#/$defs/MaterialBundle"
+    },
+    "pattern_ref": {
+      "$ref": "#/$defs/FileRef"
+    },
+    "pose": {
+      "$ref": "#/$defs/Pose",
+      "default": "A45"
+    },
+    "pose_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FileRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "resolution_cm": {
+      "exclusiveMinimum": 0,
+      "title": "Resolution Cm",
+      "type": "number"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "body_ref",
+    "pattern_ref",
+    "calculator",
+    "resolution_cm",
+    "material",
+    "host"
+  ],
+  "title": "DrapeJob",
+  "type": "object"
+}

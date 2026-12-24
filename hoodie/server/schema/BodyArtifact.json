@@ -1,0 +1,155 @@
+{
+  "$defs": {
+    "BodySource": {
+      "enum": [
+        "auto",
+        "tape"
+      ],
+      "title": "BodySource",
+      "type": "string"
+    },
+    "FileRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "pattern": "^([^./\\\\:][^/\\\\:]*|\\.[^./\\\\:][^/\\\\:]*|\\.\\.[^/\\\\:]+)(/([^./\\\\][^/\\\\]*|\\.[^./\\\\][^/\\\\]*|\\.\\.[^/\\\\]+))*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "FileRef",
+      "type": "object"
+    },
+    "GarmentCodePlacement": {
+      "additionalProperties": false,
+      "description": "Body inputs GarmentCode needs to place panels when draping. Never feeds PatternSpec.",
+      "properties": {
+        "measurement_preset": {
+          "$ref": "#/$defs/FileRef"
+        },
+        "segmentation": {
+          "$ref": "#/$defs/FileRef"
+        }
+      },
+      "required": [
+        "measurement_preset",
+        "segmentation"
+      ],
+      "title": "GarmentCodePlacement",
+      "type": "object"
+    },
+    "Pose": {
+      "enum": [
+        "A45"
+      ],
+      "title": "Pose",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "body_id": {
+      "minLength": 1,
+      "title": "Body Id",
+      "type": "string"
+    },
+    "garmentcode_placement": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentCodePlacement"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "landmark_vertex_ids": {
+      "additionalProperties": {
+        "items": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "minItems": 1,
+        "type": "array"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Landmark Vertex Ids",
+      "type": "object"
+    },
+    "mesh": {
+      "$ref": "#/$defs/FileRef"
+    },
+    "params": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "propertyNames": {
+        "minLength": 1
+      },
+      "title": "Params",
+      "type": "object"
+    },
+    "pose": {
+      "$ref": "#/$defs/Pose",
+      "default": "A45"
+    },
+    "pose_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FileRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "skinned_glb": {
+      "$ref": "#/$defs/FileRef"
+    },
+    "source": {
+      "$ref": "#/$defs/BodySource"
+    },
+    "units": {
+      "const": "cm",
+      "default": "cm",
+      "title": "Units",
+      "type": "string"
+    },
+    "up_axis": {
+      "const": "Y",
+      "default": "Y",
+      "title": "Up Axis",
+      "type": "string"
+    }
+  },
+  "required": [
+    "body_id",
+    "source",
+    "params",
+    "mesh",
+    "skinned_glb",
+    "landmark_vertex_ids"
+  ],
+  "title": "BodyArtifact",
+  "type": "object"
+}

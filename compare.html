@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>같은 바지, 다른 체형</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:#e9ebee;color:#16181c;font:16px/1.5 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:grid;grid-template-rows:auto 1fr;min-height:100%}
+header{padding:20px 28px 12px;display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}h1{font-size:28px;line-height:1.25;margin:0}header p{margin:2px 0 0;color:#50565f}
+#sizes{display:flex;gap:8px;align-items:center}button{font:inherit;min-width:52px;padding:9px 14px;border:1px solid #8b919b;border-radius:6px;background:#fff;color:inherit;cursor:pointer}button[aria-pressed=true]{background:#16181c;color:#fff;border-color:#16181c}button:focus-visible{outline:3px solid #2f6fd6;outline-offset:2px}
+main{position:relative;min-height:520px}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#people{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);pointer-events:none}.p{padding:8px 28px 20px;border-left:1px solid #c9cdd3;display:flex;flex-direction:column;justify-content:space-between}.p:first-child{border:0}
+.p h2{font-size:20px;margin:0}.v{font-size:18px;font-weight:700}.bad{color:#b3261e}.good{color:#1c6b3c}table{border-collapse:collapse;font-variant-numeric:tabular-nums;background:#e9ebeee0}td,th{padding:3px 16px 3px 0;text-align:right;font-weight:400}td:first-child,th:first-child{text-align:left;white-space:nowrap}table{width:100%;max-width:420px}
+@media(max-width:700px){.p h2{font-size:16px}.v{font-size:15px}h1{font-size:22px}header{padding:14px}.p{padding:6px 12px 12px}td,th{padding-right:5px;font-size:12px}.o{display:none}}
+</style><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head>
+<body><header><div><h1 id="t">불러오는 중</h1><p>같은 상품, 같은 사이즈입니다. 빨간 곳은 옷이 몸보다 작은 부분입니다. 좌우로 끌면 돌아갑니다.</p></div><div id="sizes" role="group" aria-label="사이즈"></div></header>
+<main><canvas id="c"></canvas><div id="people"></div></main>
+<script type="module">
+import * as T from "three";import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+const $=i=>document.getElementById(i),D=await(await fetch("./out/compare/data.json")).json(),KO={waist:"허리",hip:"엉덩이",thigh:"허벅지"},N=D.people.length,still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+$("t").textContent=D.name+", 체형이 다르면 핏이 다릅니다";
+const R=new T.WebGLRenderer({canvas:$("c"),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setScissorTest(true);
+const S=D.people.map(()=>{const s=new T.Scene();s.add(new T.HemisphereLight(0xffffff,0x8a8f99,2.4));const l=new T.DirectionalLight(0xffffff,2.2);l.position.set(2,4,4);s.add(l);const g=new T.Group();s.add(g);return{s,g,top:1.7}});
+const cam=new T.PerspectiveCamera(26,1,.1,30),cache={};let turn=.35,drag=null,size,token=0;
+async function model(n,z){const k=n+"_"+z;if(cache[k])return cache[k];const o=(await new GLTFLoader().loadAsync(`./out/compare/${k}.glb`)).scene,tight=Object.values(D.people[n].fit[z]).some(v=>v.ease<-.5);
+  o.traverse(m=>{if(!m.isSkinnedMesh)return;m.frustumCulled=false;const g=m.geometry;
+    if(m.name.startsWith("pants")){m.material=m.material.clone();m.material.side=T.DoubleSide;m.material.vertexColors=tight&&!!g.attributes.color;m.material.color.set(0xffffff);
+      // 옷이 몸보다 작으면 몸에 묻히므로 깊이만 5cm 앞으로 당겨 보이게 하고, 작은 부분은 옷 색과 상관없이 빨갛게 칠한다
+      m.material.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <project_vertex>","#include <project_vertex>\nvec4 near5=projectionMatrix*(mvPosition+vec4(0.,0.,.05,0.));gl_Position.z=near5.z/near5.w*gl_Position.w;");if(m.material.vertexColors)s.fragmentShader=s.fragmentShader.replace("#include <color_fragment>","diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.05,.04),smoothstep(.2,.7,1.-vColor.g)*.8);")}}
+    else{const p=g.attributes.position,a=g.attributes.skinIndex,w=g.attributes.skinWeight,arm=m.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name)),c=new Float32Array(p.count*3),skin=new T.Color(0xb9aca2),top=new T.Color(0x7b828c);let h=0;for(let i=0;i<p.count;i++)h=Math.max(h,p.getY(i));o.userData.h=h;
+      for(let i=0;i<p.count;i++){let q=0;for(let j=0;j<4;j++)if(arm[a.getComponent(i,j)])q+=w.getComponent(i,j);const y=p.getY(i)/h;(q<.35&&y>.42&&y<.815?top:skin).toArray(c,3*i)}g.setAttribute("color",new T.BufferAttribute(c,3));m.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.85})}});return cache[k]=o}
+async function show(z){const my=++token;size=z;for(const b of $("sizes").children)b.setAttribute("aria-pressed",b.textContent===z);
+  const M=await Promise.all(D.people.map((_,n)=>model(n,z)));if(my!==token)return;M.forEach((o,n)=>{S[n].g.clear();S[n].g.add(o)});
+  $("people").replaceChildren(...D.people.map(p=>{const f=p.fit[z],bad=Object.entries(f).filter(([,v])=>v.ease<-.5),e=document.createElement("section");e.className="p";
+    e.innerHTML=`<div><h2>${p.label}</h2><div class="v ${bad.length?"bad":"good"}">${bad.length?bad.map(([k,v])=>`${KO[k]} ${Math.abs(v.ease)}cm 부족`).join(", "):"들어갑니다"}</div></div><table><tr><th>둘레 cm</th><th>옷</th><th>몸</th><th>여유</th></tr>${Object.entries(f).map(([k,v])=>`<tr class="${v.ease<-.5?"bad":""}"><td>${KO[k]}</td><td>${v.garment}</td><td>${v.body}</td><td>${v.ease>0?"+":""}${v.ease}</td></tr>`).join("")}</table>`;return e}))}
+$("sizes").append(...D.sizes.map(z=>{const b=document.createElement("button");b.textContent=z;b.onclick=()=>show(z);return b}));
+const C=$("c");C.onpointerdown=e=>{drag=e.clientX;C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(drag!==null){turn+=(e.clientX-drag)*.01;drag=e.clientX}};C.onpointerup=C.onpointercancel=()=>drag=null;
+let last=0;function draw(t){const W=C.clientWidth,H=C.clientHeight;if(C.width!==Math.round(W*R.getPixelRatio())||C.height!==Math.round(H*R.getPixelRatio()))R.setSize(W,H,false);if(drag===null&&!still)turn+=Math.min(50,t-last)*.00035;last=t;
+  const tall=Math.max(...S.map(s=>s.g.children[0]?.userData.h??1.7)),w=W/N,P=document.querySelectorAll(".p"),lo=Math.max(0,...[...P].map(e=>e.lastElementChild.offsetHeight))+20,h=Math.max(120,H-lo-Math.max(0,...[...P].map(e=>e.firstElementChild.offsetHeight))-8);cam.aspect=w/h;cam.fov=26;const d=tall*.55/Math.tan(cam.fov*Math.PI/360)*Math.max(1,.62/cam.aspect);cam.position.set(0,tall*.5,d);cam.lookAt(0,tall*.5,0);cam.updateProjectionMatrix();
+  S.forEach((s,n)=>{s.g.rotation.y=turn;R.setViewport(n*w,lo,w,h);R.setScissor(n*w,lo,w,h);R.render(s.s,cam)})}
+R.setAnimationLoop(draw);window.__c={show,draw,set turn(v){turn=v}};await show(D.sizes.includes("M")?"M":D.sizes[0]);
+</script></body></html>

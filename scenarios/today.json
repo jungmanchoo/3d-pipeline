@@ -1,0 +1,179 @@
+[
+ {
+  "title": "일상복",
+  "why": "같은 사람, 같은 사이즈여도 원단과 디자인에 따라 느낌이 다릅니다.",
+  "buttons": [
+   "S",
+   "M",
+   "L"
+  ],
+  "caution": "상의의 목둘레와 소매통은 치수표에 없어 추정했습니다.",
+  "cols": [
+   {
+    "label": "여자 162cm / 5Xkg",
+    "who": "f",
+    "height": 162,
+    "weight": 58,
+    "looks": [
+     {
+      "top": [
+       "gradknit",
+       "S"
+      ],
+      "pants": [
+       "suit",
+       "66L"
+      ]
+     },
+     {
+      "top": [
+       "gradknit",
+       "M"
+      ],
+      "pants": [
+       "suit",
+       "66L"
+      ]
+     },
+     {
+      "top": [
+       "gradknit",
+       "L"
+      ],
+      "pants": [
+       "suit",
+       "66L"
+      ]
+     }
+    ]
+   },
+   {
+    "label": "여자 162cm / 5Xkg",
+    "who": "f",
+    "height": 162,
+    "weight": 58,
+    "looks": [
+     {
+      "top": [
+       "mint",
+       "S"
+      ],
+      "pants": [
+       "suit",
+       "66L"
+      ]
+     },
+     {
+      "top": [
+       "mint",
+       "M"
+      ],
+      "pants": [
+       "suit",
+       "66L"
+      ]
+     },
+     {
+      "top": [
+       "mint",
+       "L"
+      ],
+      "pants": [
+       "suit",
+       "66L"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "아동복",
+  "why": "지금 맞는 옷이 키가 10cm 더 크면 얼마나 작아지는지 미리 봅니다.",
+  "buttons": [
+   "120",
+   "130",
+   "145"
+  ],
+  "first": 0,
+  "caution": "아이마다 자라는 속도가 다릅니다. 바지 허리 밴딩이 늘어나는 정도는 아직 반영하지 않습니다.",
+  "cols": [
+   {
+    "label": "지금 120cm / 23kg",
+    "who": "k",
+    "height": 120,
+    "weight": 23,
+    "looks": [
+     {
+      "top": [
+       "kidsweat",
+       "120"
+      ],
+      "pants": [
+       "kid",
+       "120"
+      ]
+     },
+     {
+      "top": [
+       "kidsweat",
+       "130"
+      ],
+      "pants": [
+       "kid",
+       "130"
+      ]
+     },
+     {
+      "top": [
+       "kidsweat",
+       "145"
+      ],
+      "pants": [
+       "kid",
+       "145"
+      ]
+     }
+    ]
+   },
+   {
+    "label": "나중 130cm / 28kg",
+    "who": "k",
+    "height": 130,
+    "weight": 28,
+    "looks": [
+     {
+      "top": [
+       "kidsweat",
+       "120"
+      ],
+      "pants": [
+       "kid",
+       "120"
+      ]
+     },
+     {
+      "top": [
+       "kidsweat",
+       "130"
+      ],
+      "pants": [
+       "kid",
+       "130"
+      ]
+     },
+     {
+      "top": [
+       "kidsweat",
+       "145"
+      ],
+      "pants": [
+       "kid",
+       "145"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

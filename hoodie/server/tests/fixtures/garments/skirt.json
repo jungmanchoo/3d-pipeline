@@ -1,0 +1,15 @@
+{
+  "source": "made up",
+  "garment": "skirt",
+  "length_reference": "hps",
+  "raw": {
+    "S": {"총장": 60, "허리단면": 33, "엉덩이단면": 50, "밑단단면": 65},
+    "M": {"총장": 62, "허리단면": 35, "엉덩이단면": 52, "밑단단면": 68},
+    "L": {"총장": 64, "허리단면": 37, "엉덩이단면": 54, "밑단단면": 71}
+  },
+  "expected": {
+    "S": {"total_length": 60.0, "waist_circumference": 66.0, "hip_circumference": 100.0, "hem_circumference": 130.0},
+    "M": {"total_length": 62.0, "waist_circumference": 70.0, "hip_circumference": 104.0, "hem_circumference": 136.0},
+    "L": {"total_length": 64.0, "waist_circumference": 74.0, "hip_circumference": 108.0, "hem_circumference": 142.0}
+  }
+}

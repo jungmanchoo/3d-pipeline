@@ -1,0 +1,15 @@
+{
+  "source": "made up",
+  "garment": "zipup",
+  "length_reference": "hps",
+  "raw": {
+    "S": {"총장": 65, "어깨너비": 51, "가슴단면": 56, "소매길이": 59},
+    "M": {"총장": 68, "어깨너비": 53, "가슴단면": 59, "소매길이": 60},
+    "L": {"총장": 71, "어깨너비": 55, "가슴단면": 62, "소매길이": 61}
+  },
+  "expected": {
+    "S": {"total_length": 65.0, "shoulder_width": 51.0, "chest_circumference": 112.0, "sleeve_length": 59.0},
+    "M": {"total_length": 68.0, "shoulder_width": 53.0, "chest_circumference": 118.0, "sleeve_length": 60.0},
+    "L": {"total_length": 71.0, "shoulder_width": 55.0, "chest_circumference": 124.0, "sleeve_length": 61.0}
+  }
+}

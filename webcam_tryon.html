@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>3D 쇼핑 - Take a Look</title>
+<style>
+html,body{margin:0;height:100%;background:#1b1d21;color:#f2f2f0;font:15px system-ui,"Apple SD Gothic Neo",sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}body.mirror #stage{transform:scaleX(-1)}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#stage video{object-fit:cover;opacity:0}#stage #bg{object-fit:cover;display:none;transform-origin:0 0}#stage{overflow:hidden;touch-action:none}
+body.ar #stage #bg{display:block}
+body.mirror:not(.ar) #pip{display:block}
+#pip{display:none;position:fixed;right:16px;bottom:16px;width:240px;height:180px;transform:scaleX(-1);background:#000;border-radius:6px}
+nav{position:fixed;left:16px;top:16px;width:372px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 32px);z-index:3}
+#bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#bar button,#bar a{white-space:nowrap}#bar a{background:#1b1d21e8;border-radius:6px;padding:9px 12px;text-decoration:none}#bar button{padding:9px 11px}#fold{display:none}
+#panel{background:#1b1d21ed;border-radius:10px;padding:12px 14px 14px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#tabs{display:flex;gap:2px;border-bottom:1px solid #434955}#tabs button{background:none;border:0;border-radius:0;padding:8px 10px;color:#c3c7cf;border-bottom:3px solid transparent}#tabs button[aria-selected=true]{color:#fff;border-color:#7db4ff;font-weight:700}
+#look,.set{display:flex;gap:8px;flex-wrap:wrap}#eyes{border-top:1px solid #434955;padding-top:12px;display:grid;gap:8px;justify-items:start}
+#card h3{font-size:16px;margin:14px 0 8px}#card dl{display:grid;grid-template-columns:5.2em 1fr auto;gap:7px 10px;margin:0;align-items:center;font-size:14px}#card dt{color:#c3c7cf}#card dd{margin:0}#card .m{height:8px;border-radius:4px;background:#3a404b;overflow:hidden}#card .m i{display:block;height:100%;background:#7db4ff}#card p{font-size:13px;color:#aeb4be;margin:10px 0 0}#card a{color:#a9ceff}#card select{font:inherit;background:#2c3037;color:inherit;border:1px solid #596070;border-radius:6px;padding:7px 9px;margin-top:4px}
+button{font:inherit;color:inherit;background:#2c3037;border:1px solid #596070;border-radius:6px;padding:9px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#f2f2f0;color:#1b1d21}
+button:focus-visible{outline:3px solid #7db4ff}
+#fit:not([hidden]){position:fixed;right:16px;bottom:16px;background:#1b1d21e0;padding:10px 14px;border-radius:6px;display:grid;gap:8px}
+#fit label{display:flex;gap:10px;justify-content:space-between}
+#items{display:grid;gap:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row span{flex-basis:100%;white-space:nowrap;color:#c3c7cf}
+#info{position:fixed;right:16px;top:16px;background:#1b1d21e8;padding:12px 16px;border-radius:6px;font-variant-numeric:tabular-nums;max-width:300px}
+#info:empty{display:none}#info table{border-collapse:collapse;margin-top:6px}#info td,#info th{padding:3px 10px 3px 0;text-align:right;font-weight:400}#info td:first-child,#info th:first-child{text-align:left}#info .bad{color:#ff8a7a}#info p{margin:6px 0 0;font-size:13px;color:#c3c7cf}
+#result{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1b1d21f2;padding:14px 18px;border-radius:6px;font-variant-numeric:tabular-nums;max-width:min(620px,calc(100vw - 32px));max-height:calc(100vh - 100px);overflow:auto}#result[hidden]{display:none}#result table{border-collapse:collapse;margin:8px 0}#result td,#result th{padding:4px 14px 4px 0;text-align:left;font-weight:400}#result button{margin-right:8px}
+#say{position:fixed;left:404px;bottom:16px;background:#1b1d21e0;padding:9px 13px;border-radius:6px;max-width:60vw}
+#parts{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}#parts button{padding:5px 11px;font-size:14px}
+#poses{display:inline-flex;gap:8px;flex-wrap:wrap}[hidden]{display:none!important}
+nav a{color:#f2f2f0;padding:9px 2px}nav summary{cursor:pointer;padding:9px 4px;color:#c3c7cf}nav details{flex-basis:100%}nav details div{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.row .th{padding:3px;width:58px;height:66px;background:#f4f4f4;border:3px solid transparent;border-radius:8px}.row .th img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;filter:brightness(1.046)}.row .th[aria-pressed=true]{border-color:#7db4ff;background:#fff}.row .none{height:66px}.row b{flex-basis:100%;font-weight:600;font-size:14px;margin:-2px 0 0}
+#legend{position:fixed;right:16px;bottom:16px;background:#1b1d21e8;padding:10px 14px;border-radius:6px;font-size:14px;width:300px}#legend i{display:block;height:14px;border-radius:3px;margin:4px 0;background:linear-gradient(90deg,#db291f,#66bb7b 36%,#66bb7b 44%,#2661e6)}#legend div{display:flex;justify-content:space-between}
+#rooms{display:flex;gap:6px;flex-wrap:wrap}#rooms button{padding:5px 11px;font-size:14px}body.ar #rooms button{opacity:.45}
+#compare{position:fixed;inset:0;background:#ece8e1;color:#1b1d21;z-index:5;display:flex;flex-direction:column}#compare header{display:flex;gap:10px;align-items:center;padding:16px 22px}#compare header b{margin-right:auto;font-size:20px}#compare button{color:#f2f2f0}#compare button[aria-pressed=true]{color:#1b1d21}.rowz{display:flex;gap:14px;overflow-x:auto;padding:0 22px 22px;flex:1;align-items:center;justify-content:safe center}.rowz figure{margin:0;padding:8px;border:3px solid transparent;border-radius:10px;cursor:pointer;text-align:center;flex:none}.rowz figure.on{border-color:#2f55e0}.rowz img{height:min(62vh,520px)}.rowz figure img+img{margin-left:-90px}.rowz i{font-style:normal;color:#c0271d;font-weight:700}#compare.dark img{filter:brightness(0)}
+#sit{position:fixed;right:16px;bottom:96px;background:#1b1d21f0;border-radius:8px;padding:12px 18px;font-variant-numeric:tabular-nums}#sit table{border-collapse:collapse;margin:6px 0 2px}#sit td,#sit th{padding:3px 18px 3px 0;text-align:left;font-weight:400}#sit th{color:#c3c7cf;font-size:13px}#sit .bad td:last-child{color:#ff8a7a;font-weight:700}#sit .warn td:last-child{color:#ffd83b}#sit .ok td:last-child{color:#8fdca6}#sit p{margin:4px 0 0;font-size:12px;color:#aeb4be}
+#lens{position:fixed;right:16px;border:2px solid #fff;border-radius:8px;box-sizing:border-box;pointer-events:none;box-shadow:0 4px 18px #0006}#lens b{position:absolute;left:8px;top:8px;background:#1b1d21e0;padding:3px 9px;border-radius:5px;font-size:14px}
+#zoom{position:fixed;right:16px;bottom:16px;margin:0;width:340px;background:#1b1d21f2;border-radius:8px;overflow:hidden;z-index:2}#zoom img{display:block;width:100%;height:300px;object-fit:cover}#zoom figcaption{padding:10px 14px;font-size:14px}
+.tag{position:fixed;left:0;top:0;background:#ffd83b;color:#1b1d21;font-weight:700;font-size:15px;padding:6px 10px;border-radius:6px;white-space:nowrap;pointer-events:none}
+#info input{width:4.2em;font:inherit;background:#2c3037;color:inherit;border:1px solid #596070;border-radius:4px;padding:3px 6px}#result th,#result td{border-bottom:1px solid #3a3f48}#result .main td{font-weight:700}
+@media(max-width:760px){nav{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;gap:0;max-height:none}#bar{position:fixed;left:8px;right:8px;top:8px;flex-wrap:nowrap;overflow-x:auto}#bar button,#bar a{padding:9px 10px;font-size:14px}#fold{display:block;margin-left:auto}#panel{border-radius:14px 14px 0 0;max-height:42vh;padding:8px 14px calc(12px + env(safe-area-inset-bottom))}#panel.shut>:not(#tabs){display:none}#tabs{position:sticky;top:-8px;background:#1b1d21;z-index:1}button{min-height:42px}#info,#legend{display:none}body.showfit #legend{display:block;right:8px;top:58px;bottom:auto;width:210px;font-size:12px;padding:6px 10px}#say{left:8px;right:8px;top:58px;bottom:auto;max-width:none;font-size:13px;padding:6px 10px;opacity:.92}body.showfit #say{display:none}#sit{left:8px;right:8px;bottom:auto;top:58px;font-size:14px;padding:8px 12px}#fit:not([hidden]){right:8px;bottom:44vh}.rowz img{height:44vh}#pip{width:120px;height:90px;bottom:44vh;right:8px}#zoom{width:auto;left:8px;bottom:8px;right:8px}}
+
+#infoBox{position:fixed;right:16px;top:16px;max-width:300px;z-index:2}#chip{list-style:none;cursor:pointer;background:#1b1d21d9;border-radius:6px;padding:9px 13px;width:max-content;margin-left:auto}#chip::-webkit-details-marker{display:none}#chip.bad{color:#ff8a7a}#info{position:static;margin-top:6px}
+#tip{position:fixed;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 5px #0009;pointer-events:none;z-index:2}#tip.on{background:#ffd83b;border-color:#ffd83b}
+#panel details>*:not(summary){margin-top:10px}#panel summary{cursor:pointer;color:#c3c7cf}#say{left:50%;transform:translateX(-50%);transition:opacity .6s;pointer-events:none}#say.off{opacity:0}#zoom,#fit,#fit:not([hidden]){display:none!important}#bar a{font-size:18px}
+@media(max-width:760px){#bar{right:auto}#infoBox{right:8px;top:8px}#say{top:auto;bottom:14px;left:50%;right:auto;width:max-content;max-width:88vw}#panel{max-height:46vh}#panel.shut{display:none}}
+#back{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#1b1d21d9;border-radius:8px;padding:14px 20px;font-size:20px;z-index:2;pointer-events:none}#back[hidden]{display:none}
+.why{font-size:15px;line-height:1.5}.why ul{margin:4px 0 6px;padding-left:1.1em}.why a{color:#9cc4ff}
+body.embed>:not(#stage){display:none!important}body.embed{background:transparent}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head>
+<body>
+<div id="stage"><video id="cam" playsinline muted></video><canvas id="bg"></canvas><canvas id="gl"></canvas></div>
+<canvas id="pip" width="320" height="240"></canvas>
+<nav><div id="bar"><a href="./shop.html">←</a><button id="pickb" aria-expanded="false" aria-controls="panel">옷 고르기</button><button id="start">웹캠으로 입기</button><button id="walk" hidden>아바타로</button></div>
+<div id="panel" hidden><div id="items"></div><details><summary>더 보기</summary>
+<span id="poses" role="group" aria-label="아바타 자세"><button data-p="walk">걷기</button><button data-p="stand">서기</button><button data-p="high">만세</button><button data-p="split">다리 벌리기</button><button data-p="sit">앉기</button><button data-p="jump">점프</button><button data-p="spin">빙글 돌기</button><button data-p="show">걸어 나오기</button><button data-p="neck">목 늘리기</button><button data-p="hem">밑단 당기기</button><button data-p="arms" hidden>팔 벌리기</button></span>
+<div class="set"><button id="pullc" aria-pressed="false">당기는 곳 색으로</button><button id="cut" aria-pressed="false">수선할 길이</button><button id="trim" aria-pressed="false">수선 후</button><button id="sizes">사이즈 비교</button><button id="glow" aria-pressed="false">빛에 비추기</button></div><div id="rooms" role="group" aria-label="장면"></div>
+<div class="set"><button id="meter">지연 측정</button><button id="table">측정 기록</button></div>
+<div hidden><button id="ar"></button><button id="ease"></button><button id="tense"></button><button id="better"></button><button id="sway"></button><button id="pull"></button><button id="fab"></button><div id="card"></div></div></details></div></nav><div id="legend" hidden><div><span>꽉 낌</span><span>잘 맞음</span><span>여유 많음</span></div><i></i></div><figure id="zoom" hidden><img alt="원단 확대 사진"><figcaption></figcaption></figure><i id="tip" hidden></i><div class="tag" id="tagR" style="background:#d8291f;color:#fff" hidden></div><div class="tag" id="tagS" hidden></div><div class="tag" id="tagP" hidden></div>
+<div id="fit" hidden><label>위아래 <input id="up" type="range" min="-0.15" max="0.15" step="0.005" value="0"></label><label>상의 위아래 <input id="tup" type="range" min="-0.15" max="0.15" step="0.005" value="0"></label><label>상의 폭 <input id="tw" type="range" min="0.9" max="1.35" step="0.01" value="1"></label></div>
+<section id="compare" hidden></section><section id="sit" aria-live="polite" hidden></section><div id="back" hidden>골반까지 보이게 물러서면 옷을 입혀 드려요</div>
+<details id="infoBox"><summary id="chip"></summary><section id="info" aria-live="polite"></section></details>
+<section id="result" role="status" hidden></section>
+<div id="say" role="status">불러오는 중</div>
+<script type="module">
+import * as T from "three";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {makeSkirt,makeDress,makeTank} from "./skirt.js?v=28";import {loadFeel,DressFeel} from "./feel.js?v=26";
+import {KIND,fabricOf,FUR_VERT,FUR_FRAG,FUR_BODY,ROOMS,makeRoom} from "./fabric.js";
+const $=i=>document.getElementById(i), say=t=>{const e=$("say");if(e.textContent!==t||e.className)e.textContent=t;e.className="";clearTimeout(say.t);say.t=setTimeout(()=>e.className="off",3500)}, V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const small=Math.min(innerWidth,innerHeight)<600;const cam=$("cam"), pip=$("pip").getContext("2d");
+const R=new T.WebGLRenderer({canvas:$("gl"),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new T.Scene(), view=new T.PerspectiveCamera(35,1,.05,50);view.position.set(0,1,3.6);
+const orbit=new OrbitControls(view,$("stage"));orbit.target.set(0,.95,0);orbit.update();
+const amb=new T.HemisphereLight(0xffffff,0x777788,2.2);scene.add(amb);const sun=new T.DirectionalLight(0xffffff,2.2);sun.position.set(2,4,3);scene.add(sun);
+const resize=()=>{R.setSize(innerWidth,innerHeight,false);view.aspect=innerWidth/innerHeight;view.updateProjectionMatrix()};addEventListener("resize",resize);resize();
+
+const PULL={value:0},EMBED=new URLSearchParams(location.search).has("embed");let room=null,roomName="fit";
+function setRoom(n){roomName=n;if(room)scene.remove(room);room=makeRoom(n);room.visible=!arOn;scene.add(room);light()}
+function light(){if(arOn)return;const q=ROOMS[roomName];amb.color.set(q.sky);amb.groundColor.set(q.ground);amb.intensity=q.amb;sun.color.set(q.sun);sun.intensity=q.sunI;sun.position.set(...q.at)}
+// 내 몸에 입힐 때: 카메라에 찍힌 방의 밝기와 색을 옷에도 입힌다
+const lx=document.createElement("canvas").getContext("2d",{willReadFrequently:true});lx.canvas.width=lx.canvas.height=8;let seenLight=null;
+function matchLight(c){lx.drawImage(c,0,0,8,8);const d=lx.getImageData(0,0,8,8).data,m=[0,0,0];for(let i=0;i<256;i+=4)for(let k=0;k<3;k++)m[k]+=d[i+k]/16320;seenLight=seenLight?seenLight.map((v,k)=>v+(m[k]-v)*.15):m;
+  const y=.3*seenLight[0]+.59*seenLight[1]+.11*seenLight[2]+.01,t=seenLight.map(v=>T.MathUtils.clamp(.5+.5*v/y,.75,1.25)),g=T.MathUtils.clamp(y/.45,.35,1.35);amb.color.setRGB(...t);amb.groundColor.setRGB(...t.map(v=>v*.5));amb.intensity=2.2*g;sun.color.setRGB(...t);sun.intensity=1.9*g;sun.position.set(1,4,3)}
+// 원단별 흔들림: follow=몸을 따라가는 힘, damp=감쇠
+const phys=f=>({known:f.known||[],kind:f.kind,stretch:f.stretch/100,bend:f.bend,damp:f.damp,gsm:f.gsm,fuzz:f.fuzz,g:1.5,follow:.10+.07*f.bend,slack:.05-.022*f.bend,k:200/(f.stretch/100)});
+// 뜬 정도: 몸에서 1cm 안이면 0(몸을 그대로 따라감), 4cm 이상이면 1(자유롭게 흔들림). 그 사이는 이웃과 고르게 잇는다
+function looseOf(n,gap,edge,rounds=10){const g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=T.MathUtils.smoothstep(gap[i],.01,.04);const a=new Float32Array(n),c=new Float32Array(n);for(let t=0;t<rounds;t++){a.fill(0);c.fill(0);for(let e=0;e<edge.length;e+=2){const i=edge[e],j=edge[e+1];a[i]+=g[j];a[j]+=g[i];c[i]++;c[j]++}for(let i=0;i<n;i++)if(c[i])g[i]=.5*g[i]+.5*a[i]/c[i]}return g}
+// 한 점이 맡은 천의 무게(kg)
+function massOf(n,ix,map,at,gsm){const m=new Float32Array(n),u=V(),w=V();for(let i=0;i<ix.length;i+=3){const[a,b,c]=[map[ix[i]],map[ix[i+1]],map[ix[i+2]]];u.set(at[3*b]-at[3*a],at[3*b+1]-at[3*a+1],at[3*b+2]-at[3*a+2]);w.set(at[3*c]-at[3*a],at[3*c+1]-at[3*a+1],at[3*c+2]-at[3*a+2]);const s=u.cross(w).length()/6*gsm/1000;m[a]+=s;m[b]+=s;m[c]+=s}for(let i=0;i<n;i++)m[i]=Math.max(m[i],1e-6);return m}
+// 마주 보는 두 점: 천이 접히는 정도(굽힘)를 잡는다
+function hinges(ix,map,at,on){const E=new Map(),o=[],l=[];for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=map[ix[i+k]],b=map[ix[i+(k+1)%3]],c=map[ix[i+(k+2)%3]];if(a===b||b===c||a===c)continue;const q=a<b?a*1e5+b:b*1e5+a;if(E.has(q)){const d=E.get(q);if(d!==c&&(on[c]>.01||on[d]>.01)){o.push(c,d);l.push(Math.hypot(at[3*c]-at[3*d],at[3*c+1]-at[3*d+1],at[3*c+2]-at[3*d+2]))}}else E.set(q,c)}return{o:Uint32Array.from(o),l:Float32Array.from(l),lam:new Float32Array(l.length)}}
+// XPBD 한 번 풀기. a=유연함/시간제곱. 반복 횟수가 달라져도 원단의 뻣뻣함이 같게 유지된다
+function xpbd(x,w,pair,len,lam,aPull,aPush,sc,st,ea){for(let e=0;e<len.length;e++){const a=pair[2*e],b=pair[2*e+1],wa=w[a],wb=w[b],W=wa+wb;if(!W)continue;const i=3*a,j=3*b,dx=x[j]-x[i],dy=x[j+1]-x[i+1],dz=x[j+2]-x[i+2],d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,C=d-len[e]*sc*(st?st[ea[e]]:1),al=C>0?aPull:aPush,dl=(C-al*lam[e])/(W+al);lam[e]+=dl;const q=dl/d;x[i]+=dx*q*wa;x[i+1]+=dy*q*wa;x[i+2]+=dz*q*wa;x[j]-=dx*q*wb;x[j+1]-=dy*q*wb;x[j+2]-=dz*q*wb}}
+// 움직이는 정도(0~1): 가만히 있으면 0으로 가서 흔들림이 멎는다
+const stir=(o,speed,h)=>{o.stir=Math.max((o.stir||0)*Math.pow(.93,h*60),T.MathUtils.smoothstep(speed,.08,.5));return o.stir};
+const FAB={denim:{follow:.16,damp:.86,g:1.5,slack:.03},cotton:{follow:.12,damp:.88,g:1.5,slack:.04},poly:{follow:.10,damp:.90,g:1.5,slack:.05}}; // slack=몸에서 떨어질 수 있는 최대 거리(m)
+const adj={wide:1,up:0,size:1,tup:0};let wideTop=1;
+const LIFT={value:new T.Vector3()};
+const UI={easeOn:{value:0},cutOn:{value:0},trimOn:{value:0},armAdd:{value:0},tuck:{value:-9},wide:{value:1},under:{value:99},und:{value:new Float32Array(16).fill(99)},size:{value:1},fur:{value:0},comb:{value:new T.Vector2(0,.25)},rib:{value:0},bare:{value:-9},cuffT:{value:new T.Vector2(-9,-9)},glow:{value:0},onMe:{value:0},thinT:{value:.2},thinP:{value:.2}};
+// 옷 점마다 여유 정도(easy: -1 꽉 낌 ~ 1 여유 많음)와 수선선에서 지난 길이(cut, cm)를 넣고, 그리는 순간 색을 바꾼다
+function paint(s,arm){s.uniforms.easeOn=UI.easeOn;s.uniforms.cutOn=UI.cutOn;s.uniforms.trimOn=UI.trimOn;s.uniforms.armAdd=arm?UI.armAdd:{value:0};s.uniforms.tuck=arm?UI.tuck:{value:-9};s.uniforms.under=arm?{value:99}:UI.under;s.uniforms.und=arm?{value:new Float32Array(16).fill(99)}:UI.und;
+  s.vertexShader="attribute float easy;attribute float cut;varying float vEasy;varying float vCut;varying float vY;\n"+(arm?"":"attribute float ry;attribute vec2 rxz;\n")+"uniform float und[16];varying float vUnd;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvEasy=easy;vCut=cut;vY="+(arm?"position.y;vUnd=99.;":"ry;{float a=mod(atan(rxz.x,rxz.y)*2.546479+16.,16.);int i=int(a);vUnd=mix(und[i],und[i==15?0:i+1],fract(a));}"));
+  s.uniforms.glow=UI.glow;s.uniforms.thin=arm?UI.thinT:UI.thinP;
+  s.uniforms.pullTint=PULL;
+  s.fragmentShader="uniform float pullTint;uniform float glow;uniform float thin;varying float vEasy;varying float vCut;uniform float easeOn;uniform float cutOn;uniform float trimOn;uniform float armAdd;varying float vY;uniform float tuck;uniform float under;varying float vUnd;\n"+s.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+  float over=vCut-armAdd;if(vY>under||vY>vUnd)discard;if(vY<tuck&&vCut<-60.)discard;if(trimOn>.5&&over>0.)discard;
+  if(easeOn<.5&&pullTint>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.03,.02),.8*smoothstep(.05,.8,-vEasy));if(pullTint>1.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.16,.72),.62*smoothstep(.1,1.,vEasy));if(easeOn>.5){vec3 c=vec3(.13,.5,.2);c=mix(c,vec3(.7,.025,.015),clamp(-vEasy,0.,1.));c=mix(c,vec3(.02,.12,.8),clamp(vEasy,0.,1.));diffuseColor.rgb=c;}
+  if(cutOn>.5&&over>-.35){diffuseColor.rgb=over<.35?vec3(.02):mix(vec3(1.,.66,.03),vec3(.75,.42,.01),step(.5,fract(over*.5)));}`).replace("#include <opaque_fragment>",`if(glow>.5){float ed=abs(normalize(vNormal).z);vec3 lit=diffuseColor.rgb*vec3(1.35,1.2,.95);outgoingLight=outgoingLight*.32+lit*thin*(.45+1.1*ed);}
+#include <opaque_fragment>`)}
+// 3D 옷과 몸을 같은 높이에서 잘라 둘레를 어림한다(치수표에 없는 무릎·종아리·소매용)
+function girth(P,ok,C,n,half,far){const u=V(1,0,0).addScaledVector(n,-n.x).normalize(),w=n.clone().cross(u),r=new Float32Array(20),d=V();let hit=0;
+  for(let i=0;i<P.count;i++){if(ok&&!ok(i))continue;d.set(P.getX(i),P.getY(i),P.getZ(i)).sub(C);if(Math.abs(d.dot(n))>half)continue;const a=d.dot(u),b=d.dot(w),q=Math.hypot(a,b);if(q>far)continue;const k=Math.floor((Math.atan2(b,a)/Math.PI+1)*9.999);if(!r[k])hit++;r[k]=Math.max(r[k],q)}
+  if(hit<9)return null;for(let k=0;k<20;k++)if(!r[k]){let a=k,b=k;while(!r[a])a=(a+19)%20;while(!r[b])b=(b+1)%20;r[k]=(r[a]+r[b])/2}
+  let L=0;for(let k=0;k<20;k++){const a=r[k],b=r[(k+1)%20];L+=Math.sqrt(a*a+b*b-2*a*b*Math.cos(Math.PI/10))}return L*100}
+const level=(ease,body)=>ease<-.5?-Math.min(1,.45+-ease/8):Math.min(1,Math.max(0,ease/body/.35));
+const along=(L,y)=>{if(y>=L[0][0])return L[0][1];for(let i=1;i<L.length;i++)if(y>=L[i][0]){const[a,p]=L[i-1],[b,q]=L[i];return q+(p-q)*(y-b)/(a-b||1)}return L.at(-1)[1]};
+function fitMap(pants,upper,body,limbs,item,top,bot,ankle){
+  const B=body.geometry.attributes.position,si=body.geometry.attributes.skinIndex,sw=body.geometry.attributes.skinWeight,armB=body.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name)),
+   share=(I,W,i,f)=>{let w=0;for(let k=0;k<4;k++)if(f[I.getComponent(i,k)])w+=W.getComponent(i,k);return w},f=item.fit||{},P=pants.geometry.attributes.position,up=V(0,1,0),hipY=limbs[0].home.y,kneeY=limbs[2].home.y,
+   lv=(k,d=0)=>f[k]?level(f[k].ease,f[k].body):d,L=[[top,lv("waist")],[hipY+.02,lv("hip")],[hipY-.1,lv("thigh")]];
+  for(const t of[0,.5]){const C=limbs[2].home.clone().addScaledVector(limbs[2].rest,limbs[2].len*t),g=girth(P,i=>P.getX(i)>0,C,up,.02,.3),b=girth(B,i=>B.getX(i)>0,C,up,.02,.13);if(g&&b)L.push([C.y,level(Math.max(0,g-b),b)])}
+  const n=P.count,E=new Float32Array(n),K=new Float32Array(n);for(let i=0;i<n;i++){E[i]=along(L,P.getY(i));K[i]=(ankle-P.getY(i))*100}
+  const out={fit:f,at:{waist:top-.02,hip:hipY+.02,thigh:hipY-.1,chest:(limbs[4].home.y+hipY)/2+.1},hem:(ankle-bot)*100,pE:E,pC:K,sleeve:null};
+  if(upper){const Q=upper.geometry.attributes.position,ui=upper.geometry.attributes.skinIndex,us=upper.geometry.attributes.skinWeight,ub=upper.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name)),m=Q.count,e2=new Float32Array(m),k2=new Float32Array(m).fill(-99),aw=new Float32Array(m);for(let i=0;i<m;i++)aw[i]=share(ui,us,i,ub);
+   const chestY=(limbs[4].home.y+hipY)/2+.1,T2=[[chestY,lv("chest")]];{const C=V(0,(chestY+top)/2-.02,0),g=girth(Q,i=>aw[i]<.4,C,up,.02,.4),b=girth(B,i=>share(si,sw,i,armB)<.3,C,up,.02,.3);if(g&&b)T2.push([C.y,level(g-b,b)])}
+   const arms=[[4,6,1],[5,7,-1]].map(([a,b,sg])=>{const A1=limbs[a],A2=limbs[b],S=[];for(const[l,t,o]of[[A1,.6,0],[A2,.25,A1.len],[A2,.7,A1.len]]){const C=l.home.clone().addScaledVector(l.rest,l.len*t),g=girth(Q,i=>aw[i]>.5&&Q.getX(i)*sg>0,C,l.rest,.02,.2),q=girth(B,i=>B.getX(i)*sg>0&&share(si,sw,i,armB)>.5,C,l.rest,.02,.09);if(g&&q)S.push([-(o+l.len*t),level(Math.max(0,g-q),q)])}return{A1,A2,S,sg,max:0}});
+   const d=V();for(let i=0;i<m;i++){const x=Q.getX(i),a=arms[x>0?0:1];d.set(x,Q.getY(i),Q.getZ(i));const t2=d.clone().sub(a.A2.home).dot(a.A2.rest),t1=d.clone().sub(a.A1.home).dot(a.A1.rest),t=t2>0?a.A1.len+t2:t1,w=T.MathUtils.smoothstep(aw[i],.3,.8);
+    e2[i]=along(T2,d.y)*(1-w)+(a.S.length?along(a.S,-t):0)*w;if(aw[i]>.6&&t2>0){k2[i]=(t2-a.A2.len)*100;a.max=Math.max(a.max,k2[i])}}
+   upper.geometry.setAttribute("armw",new T.BufferAttribute(aw,1));upper.geometry.setAttribute("easy",new T.BufferAttribute(e2,1));upper.geometry.setAttribute("cut",new T.BufferAttribute(k2,1));{const id=new Map(),key=i=>{const q=[Q.getX(i),Q.getY(i),Q.getZ(i)].map(z=>Math.round(z*1e4)).join();if(!id.has(q))id.set(q,i);return id.get(q)},ix=upper.geometry.index.array,cnt=new Map();for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=key(ix[i+k]),b=key(ix[i+(k+1)%3]);if(a===b)continue;const q=a<b?a+"_"+b:b+"_"+a;cnt.set(q,(cnt.get(q)||0)+1)}
+     const rim=new Set();for(const[q,c]of cnt)if(c===1)for(const z of q.split("_"))rim.add(+z);const e=[...rim].filter(i=>aw[i]>.6&&k2[i]>-30).map(i=>k2[i]);out.sleeve=e.length?e.reduce((x,y)=>x+y,0)/e.length:(arms[0].max+arms[1].max)/2}out.arm=(limbs[4].len+limbs[6].len)*100+3}
+  return out}
+const myArm={};let A=null, swayOn=true, arOn=false, source="walk", lm=null, img=null;
+const LIMBS=[["upperleg01L",["lowerleg01L"],23,25],["upperleg01R",["lowerleg01R"],24,26],["lowerleg01L",["foot","L"],25,27],["lowerleg01R",["foot","R"],26,28],
+ ["upperarm01L",["lowerarm01L"],11,13],["upperarm01R",["lowerarm01R"],12,14],["lowerarm01L",["wrist","L"],13,15],["lowerarm01R",["wrist","R"],14,16]];
+
+const A0={};
+async function load(item){
+  const[g,up]=(await Promise.all([item.url,item.top].filter(Boolean).map(u=>new GLTFLoader().loadAsync(u)))).map(x=>x.scene); if(item.stale?.())return; if(A)scene.remove(A.root);
+  const root=new T.Group();root.add(g);scene.add(root);root.updateMatrixWorld(true);
+  const bones={},skins=[];g.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){o.frustumCulled=false;skins.push(o)}});
+  // 따로 고른 상의: 같은 체형으로 만들었으므로 뼈 이름을 맞춰 이 몸의 뼈대에 옮겨 입힌다
+  if(up){let m=null;up.updateMatrixWorld(true);up.traverse(o=>{if(o.isSkinnedMesh&&o.name.startsWith("top"))m=o});if(m){const at=skins[0].parent;m.removeFromParent();at.add(m);m.bind(new T.Skeleton(m.skeleton.bones.map(b=>bones[b.name]),m.skeleton.boneInverses),m.bindMatrix);m.frustumCulled=false;skins.push(m);root.updateMatrixWorld(true)}}
+  const pants=skins.find(o=>o.name.startsWith("pants")),body=skins.find(o=>o.name.startsWith("Anny_Body")||o.name==="Mesh_0"),upper=skins.find(o=>o.name.startsWith("top"));let neck=-1;if(upper){const q=upper.geometry.attributes.position;for(let i=0;i<q.count;i++)neck=Math.max(neck,q.getY(i));upper.material.side=T.DoubleSide;LIFT.value.set(0,0,0);A0.dress=(s,L)=>{paint(s,true);s.uniforms.layer={value:L};s.uniforms.furLen=UI.fur;s.uniforms.comb=UI.comb;s.uniforms.rib=UI.rib;s.uniforms.onMe=UI.onMe;s.uniforms.lift=LIFT;s.uniforms.wide=UI.wide;s.uniforms.size=UI.size;s.vertexShader="uniform vec3 lift;uniform float wide;uniform float size;attribute vec3 fix;attribute vec3 wn;attribute float armw;attribute vec2 nk;attribute float hk;varying float vHk;varying vec2 vNk;uniform float layer;uniform float furLen;uniform float rib;\n"+FUR_VERT+s.vertexShader.replace("#include <defaultnormal_vertex>","#include <defaultnormal_vertex>\nif(dot(wn,wn)>.1)transformedNormal=normalize((viewMatrix*vec4(wn,0.)).xyz);").replace("#include <begin_vertex>","#include <begin_vertex>\nvHair=hair;vNk=nk;vHk=hk;transformed.x+=sign(position.x)*min(abs(position.x),.17)*(wide-1.);transformed.z*=1.+(wide-1.)*.6*(1.-smoothstep(.2,.8,armw));").replace("#include <project_vertex>","#include <project_vertex>\nmvPosition.xyz+=(viewMatrix*vec4(lift+fix,0.)).xyz;mvPosition.xyz+=normalize(vNormal)*(layer*furLen*.01*size+rib*size*(.0035*(1.-smoothstep(2.0,2.3,nk.x))+.003*(1.-smoothstep(5.,5.5,hk))*smoothstep(0.,.5,hk)));gl_Position=projectionMatrix*mvPosition;vec4 front=projectionMatrix*(mvPosition+vec4(0.,0.,.06*size,0.));gl_Position.z=front.z/front.w*gl_Position.w;");
+    s.fragmentShader=FUR_FRAG+"varying vec2 vNk;varying float vHk;uniform float rib;uniform float onMe;\n"+s.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
+    if(rib>.5&&easeOn<.5&&vNk.x<2.3){float wv=length(vec2(dFdx(vNk.y),dFdy(vNk.y)));float st=sin(vNk.y*6.2832/.42)*(1.-smoothstep(.08,.22,wv));diffuseColor.rgb*=.93+.16*st;diffuseColor.rgb*=1.-.45*smoothstep(1.95,2.1,vNk.x)*(1.-smoothstep(2.15,2.3,vNk.x));}
+    if(rib>.5&&easeOn<.5&&vHk<5.6){float wv=length(vec2(dFdx(vHair.x),dFdy(vHair.x))),q=vHair.x*6.2832/.5,st=sin(q),fade=1.-smoothstep(.1,.28,wv);diffuseColor.rgb*=.92+.2*st*fade;diffuseColor.rgb*=1.-.4*smoothstep(5.15,5.35,vHk)*(1.-smoothstep(5.4,5.6,vHk));diffuseColor.rgb*=.72+.28*smoothstep(0.,.45,vHk);}
+    if(onMe>.5&&!gl_FrontFacing&&abs(vNk.y)>15.)discard;
+    if(!gl_FrontFacing&&easeOn<.5){float g=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(g),.12)*.72;}
+    if(layer>0.&&cutOn<.5&&easeOn<.5)`+FUR_BODY+`else if(layer>0.)discard;`)};upper.material.onBeforeCompile=s=>A0.dress(s,0)}
+  // 몸통은 민소매 상의 색으로 칠한다
+  {const g=body.geometry,p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,c=new Float32Array(p.count*3);let h=0;for(let i=0;i<p.count;i++)h=Math.max(h,p.getY(i));
+   const arm=body.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name)),skin=new T.Color(0xb9aca2),top=new T.Color(0x6f7680);
+   // 상의가 있으면 옷 아래 몸을 옷 색으로 칠해 어깨 틈이 비치지 않게, 밑단은 바지보다 앞에 그린다
+   const shirt=upper;let belt=-1;{const q=pants.geometry.attributes.position;for(let i=0;i<q.count;i++)belt=Math.max(belt,q.getY(i));belt-=.02}const low=new T.Color(0x444444);{const x=document.createElement("canvas").getContext("2d");x.canvas.width=x.canvas.height=1;const m=pants.material.map?.image;if(m){x.drawImage(m,m.width*.1,m.height*.3,m.width*.1,m.height*.2,0,0,1,1);const d=x.getImageData(0,0,1,1).data;low.setRGB(d[0]/255*.7,d[1]/255*.7,d[2]/255*.7,T.SRGBColorSpace)}}let hand=body.skeleton.bones.map(b=>/wrist|finger|metacarpal/.test(b.name));
+   if(shirt){const x=document.createElement("canvas").getContext("2d");x.canvas.width=x.canvas.height=1;x.drawImage(shirt.material.map.image,200,300,300,300,0,0,1,1);const d=x.getImageData(0,0,1,1).data;top.setRGB(d[0]/255,d[1]/255,d[2]/255,T.SRGBColorSpace);
+    Object.assign(shirt.material,{polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-3500})}
+   for(let i=0;i<p.count;i++){let w=0,h2=0;for(let k=0;k<4;k++){const b=si.getComponent(i,k),q=sw.getComponent(i,k);if(arm[b])w+=q;if(hand[b])h2+=q}const Y=p.getY(i),y=Y/h;(Y<belt&&Y>.12*h&&w<.35?low:(shirt?h2<.2&&y>.42&&Y<neck-(Math.abs(p.getX(i))<.1&&p.getZ(i)>0?.27:.11):w<.35&&y<.815)?top:skin).toArray(c,3*i)}
+   g.setAttribute("color",new T.BufferAttribute(c,3))}
+  body.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8});{let wy=-1;const q=pants.geometry.attributes.position;for(let i=0;i<q.count;i++)wy=Math.max(wy,q.getY(i));body.material.onBeforeCompile=s=>{s.uniforms.bare=UI.bare;s.uniforms.cuffT=UI.cuffT;s.vertexShader="varying float vRy;varying float vHt;attribute float ht;\n"+s.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nvRy=position.y;vHt=ht;");s.fragmentShader="varying float vRy;varying float vHt;uniform float bare;uniform vec2 cuffT;\n"+s.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>\nif(vHt>0.&&vHt-1.<cuffT.x)discard;if(vHt<0.&&-vHt-1.<cuffT.y)discard;if(vRy<bare&&vRy>${(wy-.07).toFixed(3)})diffuseColor.rgb=vec3(.485,.413,.361);`)}}
+  if(upper){const g=body.geometry,p=g.attributes.position,q=upper.geometry.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,hd=body.skeleton.bones.map(b=>/wrist|finger|metacarpal/.test(b.name)),cell=.05,K=(x,y,z)=>Math.round(x/cell)+","+Math.round(y/cell)+","+Math.round(z/cell),grid=new Set();
+   for(let i=0;i<q.count;i++)for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(let e=-1;e<2;e++)grid.add(K(q.getX(i)+a*cell*.8,q.getY(i)+b*cell*.8,q.getZ(i)+e*cell*.8));
+   const hide=new Uint8Array(p.count);for(let i=0;i<p.count;i++){let w=0;for(let k=0;k<4;k++)if(hd[si.getComponent(i,k)])w+=sw.getComponent(i,k);if(w>.4&&grid.has(K(p.getX(i),p.getY(i),p.getZ(i))))hide[i]=1}
+   const ix=g.index.array,keep=[];for(let i=0;i<ix.length;i+=3)if(!(hide[ix[i]]||hide[ix[i+1]]||hide[ix[i+2]]))keep.push(ix[i],ix[i+1],ix[i+2]);body.userData.full=g.index;g.setIndex(keep);body.userData.hid=body.userData.full;g.setIndex(body.userData.full)}
+  // 내 몸에 입히기: 몸통·다리를 보이지 않게 깊이만 그려, 허리 안쪽이나 반대쪽 다리가 비치지 않게 한다
+  const og=new T.BufferGeometry();for(const k in body.geometry.attributes)og.setAttribute(k,body.geometry.attributes[k]);
+  {const si=body.geometry.attributes.skinIndex,sw=body.geometry.attributes.skinWeight,ar=body.skeleton.bones.map(b=>(upper?/shoulder|clavicle|upperarm|lowerarm|wrist|finger|metacarpal|foot|toe/:/upperarm|lowerarm|wrist|finger|metacarpal|foot|toe/).test(b.name)),bi=body.geometry.index.array,keep=[];
+   const isArm=i=>{let w=0;for(let k=0;k<4;k++)if(ar[si.getComponent(i,k)])w+=sw.getComponent(i,k);return w>.3};for(let i=0;i<bi.length;i+=3)if(!isArm(bi[i])&&!isArm(bi[i+1])&&!isArm(bi[i+2]))keep.push(bi[i],bi[i+1],bi[i+2]);og.setIndex(keep)}
+  const om=new T.MeshBasicMaterial({colorWrite:false});let topY=-1;{const q=pants.geometry.attributes.position;for(let i=0;i<q.count;i++)topY=Math.max(topY,q.getY(i))}
+  om.onBeforeCompile=s=>{if(upper){s.uniforms.lift=LIFT;s.uniforms.size=UI.size;s.vertexShader="uniform vec3 lift;uniform float size;\n"+s.vertexShader.replace("#include <project_vertex>",`#include <project_vertex>\nmvPosition.xyz+=(viewMatrix*vec4(lift*smoothstep(0.,.12,position.y-${topY.toFixed(4)}),0.)).xyz;gl_Position=projectionMatrix*mvPosition;{vec4 bk=projectionMatrix*(mvPosition-vec4(0.,0.,.16*size*smoothstep(.02,.07,${neck.toFixed(4)}-position.y)*smoothstep(-.1,0.,position.y-${topY.toFixed(4)})*smoothstep(-.1,.3,normalize(normalMatrix*mat3(boneMatX*skinWeight.x+boneMatY*skinWeight.y+boneMatZ*skinWeight.z+boneMatW*skinWeight.w)*normal).z),0.));gl_Position.z=bk.z/bk.w*gl_Position.w;}`)}s.vertexShader=s.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>\ntransformed-=normalize(normal)*mix(.004,.035,smoothstep(.015,.09,${topY.toFixed(4)}-position.y));${upper?`transformed-=normalize(normal)*.045*smoothstep(.02,.07,${neck.toFixed(4)}-position.y)*smoothstep(-.02,.02,position.y-${topY.toFixed(4)});`:""}`)}; // 가림막이 옷을 뚫고 나와 구멍처럼 보이지 않게 몸을 안쪽으로 줄인다(허리선은 그대로 둬 안감을 가림)
+  const occ=new T.SkinnedMesh(og,om);occ.frustumCulled=false;occ.renderOrder=-1;body.parent.add(occ);occ.bind(body.skeleton,body.bindMatrix);occ.visible=arOn;
+  const limbs=LIMBS.map(([n,to,a,b])=>{const bone=bones[n];
+    const end=bones[to[0]]||Object.values(bones).find(o=>o.name.startsWith(to[0])&&o.name.endsWith(to[1]));
+    if(!bone||!end)throw Error("뼈 없음: "+n);
+    const p=bone.getWorldPosition(V()),e=end.getWorldPosition(V());
+    const chain=[];for(let o=end;o&&o!==bone;o=o.parent)chain.push([o,o.position.clone()]);
+    return{bone,a,b,chain,home:p.clone(),at:bone.position.clone(),shift:V(),s:1,rest:e.clone().sub(p).normalize(),len:e.distanceTo(p),q:bone.getWorldQuaternion(new T.Quaternion()),cur:null}});
+  {const g=body.geometry,q=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,hb=body.skeleton.bones.map(b=>/wrist|finger|metacarpal/.test(b.name)),ht=new Float32Array(q.count),d=V();if(upper)for(let i=0;i<q.count;i++){let w=0;for(let k=0;k<4;k++)if(hb[I.getComponent(i,k)])w+=W.getComponent(i,k);if(w<.3)continue;const l=limbs[q.getX(i)>0?6:7];d.set(q.getX(i),q.getY(i),q.getZ(i)).sub(l.home);ht[i]=(q.getX(i)>0?1:-1)*(1+d.dot(l.rest)-l.len)}g.setAttribute("ht",new T.BufferAttribute(ht,1))}
+  const hip=limbs[0].bone.getWorldPosition(V()).add(limbs[1].bone.getWorldPosition(V())).multiplyScalar(.5);
+  // 천: 같은 위치의 정점을 하나로 묶고 모서리를 스프링으로
+  const P=pants.geometry.attributes.position,key=new Map(),map=new Uint32Array(P.count),rep=[];
+  for(let i=0;i<P.count;i++){const k=[P.getX(i),P.getY(i),P.getZ(i)].map(x=>Math.round(x*1e4)).join();if(!key.has(k)){key.set(k,rep.length);rep.push(i)}map[i]=key.get(k)}
+  const ix=pants.geometry.index.array,E=new Set();for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=map[ix[i+k]],b=map[ix[i+(k+1)%3]];if(a!==b)E.add(a<b?a*1e5+b:b*1e5+a)}
+  const edge=new Uint32Array(E.size*2),len=new Float32Array(E.size);let n=0;
+  for(const e of E){const a=Math.floor(e/1e5),b=e%1e5;edge[2*n]=a;edge[2*n+1]=b;const i=rep[a],j=rep[b];len[n++]=Math.hypot(P.getX(i)-P.getX(j),P.getY(i)-P.getY(j),P.getZ(i)-P.getZ(j))}
+  let top=-9,bot=9;for(const i of rep){top=Math.max(top,P.getY(i));bot=Math.min(bot,P.getY(i))}
+  const free=new Float32Array(rep.length);rep.forEach((i,k)=>{const t=(top-P.getY(i))/(top-bot);free[k]=T.MathUtils.smoothstep(t,.08,.75)});
+  const geo=new T.BufferGeometry();geo.setIndex(pants.geometry.index);geo.setAttribute("uv",pants.geometry.attributes.uv);
+  geo.setAttribute("position",new T.BufferAttribute(new Float32Array(P.count*3),3));geo.setAttribute("normal",new T.BufferAttribute(new Float32Array(P.count*3),3));
+  if(!EMBED&&pants.geometry.attributes.color&&Object.values(item.fit||{}).some(v=>v.ease<-.5))geo.setAttribute("color",pants.geometry.attributes.color);
+  const ankle=(limbs[2].rest.y*limbs[2].len+limbs[2].home.y+limbs[3].rest.y*limbs[3].len+limbs[3].home.y)/2,FM=fitMap(pants,upper,body,limbs,item,top,bot,ankle);geo.setAttribute("easy",new T.BufferAttribute(FM.pE,1));geo.setAttribute("cut",new T.BufferAttribute(FM.pC,1));geo.setAttribute("rxz",new T.BufferAttribute(Float32Array.from({length:P.count*2},(_,i)=>i&1?P.getZ(i>>1):P.getX(i>>1)),2));geo.setAttribute("ry",new T.BufferAttribute(Float32Array.from({length:P.count},(_,i)=>P.getY(i)),1));
+  const mat=pants.material.clone();mat.onBeforeCompile=s=>paint(s,false);mat.side=T.DoubleSide;mat.vertexColors=!!geo.attributes.color;Object.assign(mat,{polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-1500});const cloth=new T.Mesh(geo,mat);cloth.frustumCulled=false;scene.add(cloth);pants.visible=false;
+  if(A){scene.remove(A.cloth);if(A.skirt)scene.remove(A.skirt.mesh)}
+  A={FM,mush:upper?mushInit(upper):null,root,g,body,occ,pants,upper,limbs,hip,cloth,map,rep,edge,len,free,x:new Float32Array(rep.length*3),v:new Float32Array(rep.length*3),tgt:new Float32Array(rep.length*3),nr:new Float32Array(rep.length*3),tprev:new Float32Array(rep.length*3),fresh:true,fab:phys(fabricOf(by(sel.p),item)),scale:1};UI.thinP.value=Math.exp(-A.fab.gsm/230);
+  if(upper){const c=D.items[`${sel.g}/${sel.t}_${sel.ts}`]?.cloth;A.topFab=phys(fabricNow(by(sel.t),{cloth:c}));A.sway=swayInit(upper,body,limbs,pants,A.topFab);A.sway.soft=new Uint8Array(A.sway.n);for(let q=0;q<A.mush.t.length;q+=2)A.sway.soft[A.sway.map[A.mush.t[q]]]=1;UI.thinT.value=Math.exp(-A.topFab.gsm/230);UI.rib.value=/knit|sweat|angora/.test(A.topFab.kind)?1:0;fluff()}
+  // 옷의 점마다 가장 가까운 몸 표면을 찾아 두고, 움직일 때 그 표면 안으로 들어가지 않게 한다
+  {const B=body.geometry.attributes.position,Q=body.geometry.attributes.normal,si=body.geometry.attributes.skinIndex,sw=body.geometry.attributes.skinWeight,isArm=body.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal|shoulder|clavicle/.test(b.name)),grid=new Map(),c=.05,K=(x,y,z)=>Math.floor(x/c)+","+Math.floor(y/c)+","+Math.floor(z/c);
+   for(let i=0;i<B.count;i++){let w=0;for(let k=0;k<4;k++)if(isArm[si.getComponent(i,k)])w+=sw.getComponent(i,k);if(w>.3)continue;const k=K(B.getX(i),B.getY(i),B.getZ(i));grid.has(k)?grid.get(k).push(i):grid.set(k,[i])}
+   const n=rep.length,away=new Float32Array(n).fill(.12),wall={p:new Float32Array(n*3),n:new Float32Array(n*3),i:new Uint16Array(n*4),w:new Float32Array(n*4),gap:new Float32Array(n).fill(-1)};
+   rep.forEach((r,k)=>{const x=P.getX(r),y=P.getY(r),z=P.getZ(r);let best=.0144,j=-1;for(let a=-2;a<3;a++)for(let b=-2;b<3;b++)for(let e=-2;e<3;e++)for(const i of grid.get(K(x+a*c,y+b*c,z+e*c))||[]){const d=(B.getX(i)-x)**2+(B.getY(i)-y)**2+(B.getZ(i)-z)**2;if(d<best){best=d;j=i}}
+     if(j<0)return;away[k]=Math.sqrt(best);for(let m=0;m<3;m++){wall.p[3*k+m]=B.getComponent(j,m);wall.n[3*k+m]=Q.getComponent(j,m)}for(let m=0;m<4;m++){wall.i[4*k+m]=si.getComponent(j,m);wall.w[4*k+m]=sw.getComponent(j,m)}
+     // 원래 몸보다 작은 옷은 그만큼은 그대로 둔다(늘리지 않는다)
+     const g=(x-wall.p[3*k])*wall.n[3*k]+(y-wall.p[3*k+1])*wall.n[3*k+1]+(z-wall.p[3*k+2])*wall.n[3*k+2];wall.gap[k]=Math.min(.003,g)});A.wall=wall;
+   const at=new Float32Array(n*3);rep.forEach((r,k)=>{at[3*k]=P.getX(r);at[3*k+1]=P.getY(r);at[3*k+2]=P.getZ(r)});A.loose=looseOf(n,away,edge);A.H=hinges(ix,map,at,free);const mass=massOf(n,ix,map,at,A.fab.gsm);A.im=new Float32Array(n);for(let k=0;k<n;k++){A.loose[k]*=free[k];A.im[k]=free[k]/mass[k]}A.lam=new Float32Array(len.length)}
+  A.skirt=dressOn?dressCut?makeTank(body,limbs,dressCut):makeDress(body,limbs):skirtOn?makeSkirt(body,limbs):null;if(A.skirt){scene.add(A.skirt.mesh);const c=body.geometry.attributes.color,q=body.geometry.attributes.position,k=new T.Color(0xb9aca2);for(let i=0;i<q.count;i++)if(q.getY(i)<A.skirt.top+.01)k.toArray(c.array,3*i);if(A.skirt.dress){/* 원피스 안에는 같은 색 속옷을 입힌다 */const I=body.geometry.attributes.skinIndex,W=body.geometry.attributes.skinWeight,ar=body.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name));for(let i=0;i<q.count;i++){let w=0;for(let j=0;j<4;j++)if(ar[I.getComponent(i,j)])w+=W.getComponent(i,j);const y=q.getY(i);if(w<.35&&y>A.skirt.low&&y<A.skirt.edge(q.getX(i),q.getZ(i))-(A.skirt.hide??.012))A.skirt.under.toArray(c.array,3*i)}}c.needsUpdate=true}if(!A.skirt&&bareLegs){const c=body.geometry.attributes.color,q=body.geometry.attributes.position,k=new T.Color(0xb9aca2),u=new T.Color(0x3a3d44),h=limbs[0].home.y;for(let i=0;i<q.count;i++){const y=q.getY(i);if(y<h+.13)(y>h-.10?u:k).toArray(c.array,3*i)}c.needsUpdate=true}A.phys=null;buildWorld();
+  body.visible=!arOn;
+  const ko={chest:"가슴",waist:"허리",hip:"엉덩이",thigh:"허벅지"},f=item.fit;let h="";
+  if(f&&item.known){const bad=Object.values(f).some(v=>v.ease<-.5);h=`<strong class="${bad?"bad":""}">${bad?"안 맞는 부위 있음":"실측 기준 들어감"}</strong><table><tr><th>둘레 cm</th><th>옷</th><th>몸</th><th>여유</th></tr>`+Object.entries(f).map(([k,v])=>`<tr class="${v.ease<-.5?"bad":""}"><td>${ko[k]}</td><td>${v.garment}</td><td>${v.body}</td><td>${v.ease>0?"+":""}${v.ease}</td></tr>`).join("")+"</table>"}
+  if(f&&Object.values(f).some(v=>v.ease<-.5))h+=`<p class="bad">빨간 부분 = 옷이 몸보다 작은 곳</p>`;
+  if(FM.sleeve>1)h+=`<p id="slv"></p><p><label>내 팔 길이(어깨뼈 끝~손목) <input id="arm" type="number" min="25" max="75" step="0.5" value="${(myArm[sel.g]??FM.arm).toFixed(1)}"> cm</label></p>`;
+  h+=`<p>${FM.hem>1?`바지: 발목뼈보다 <b>${Math.round(FM.hem)}cm</b> 깁니다`:FM.hem<-1?`바지: 발목뼈보다 ${Math.round(-FM.hem)}cm 짧습니다`:"바지: 발목뼈 길이입니다"}</p>`;
+  if(item.note)h+=`<p>${item.note}</p>`;$("info").innerHTML=h;{const bad=f&&Object.values(f).some(v=>v.ease<-.5);$("chip").textContent=bad?"안 맞는 부위 있음":"치수 맞음";$("chip").className=bad?"bad":""}
+  const arm=()=>{if(!$("arm"))return;const v=+$("arm").value;if(v>=25&&v<=75){UI.armAdd.value=v-FM.arm;if(Math.abs(v-FM.arm)>.06)myArm[sel.g]=v}const c=FM.sleeve-UI.armAdd.value;$("slv").innerHTML=c>1?`소매: 손목보다 <b>${Math.round(c)}cm</b> 깁니다`:c<-1?`소매: 손목보다 ${Math.round(-c)}cm 짧습니다`:"소매: 손목 길이입니다"};UI.armAdd.value=0;arm();if($("arm"))$("arm").oninput=arm;
+}
+
+const pt=i=>V(lm[i].x,-lm[i].y,-lm[i].z), seen=i=>(lm[i].visibility??1)>.55&&(source!=="cam"||!img||(img[i].x>-.02&&img[i].x<1.02&&img[i].y>-.02&&img[i].y<1.02)); // 화면 밖 관절은 추측값이라 쓰지 않음
+// 너무 가까우면 옷을 그리지 않고 기다린다. 골반까지 0.4초 보이면 입히고, 다시 바짝 다가오면 0.3초 뒤 벗긴다
+let worn=false,wearT=0;function ready(near,sh){if(!arOn||source!=="cam"||!better){worn=true;return true}const t=performance.now(),w=lm&&img?Math.abs(img[11].x-img[12].x):0,ok=worn?!!lm&&(!near||sh)&&w<.46:!!lm&&!near&&w<.40;if(ok===worn)wearT=t;else if(t-wearT>(worn?300:400)){worn=ok;wearT=t;if(ok&&A){A.fresh=true;if(A.sway)A.sway.fresh=true;if(A.phys)A.phys.fresh=true}else if(grip){grip.held=false;grip.hand=null}}
+  $("back").hidden=worn;return worn}
+const edge=i=>(lm[i].visibility??1)>.3&&img&&img[i].x>-.35&&img[i].x<1.35&&img[i].y>-.45&&img[i].y<1.1;
+// 카메라로는 앞뒤 깊이가 부정확해 정면으로 서 있어도 몸이 도는 것처럼 읽힌다. 약 12도까지는 정면으로 본다
+const faceOn=x=>{const z=Math.abs(x.z);x.z*=T.MathUtils.smoothstep(z,.08,.38);return x.normalize()};
+function pose(dt){
+  live=source==="cam"&&better;if(newPose)moved=true;const ease=live?(newPose?.94:.0001):1-Math.exp(-dt*14);newPose=false; // 웹캠은 위 필터가 이미 눌러 주므로 여기서 또 늦추지 않는다
+  // 골반이 화면 끝에 걸리면 보였다 안 보였다 하므로, 들어올 때와 나갈 때의 기준을 다르게 둔다
+  const hipOk=i=>(lm[i].visibility??1)>(A.hipIn?.4:.6)&&img[i].y<(A.hipIn?1.02:.97)&&img[i].x>-.02&&img[i].x<1.02;A.hipIn=!!(arOn&&lm&&img&&hipOk(23)&&hipOk(24));
+  const near=!!(arOn&&lm&&img&&!A.hipIn),sh=near&&edge(11)&&edge(12),show=ready(near,sh);A.cloth.visible=show;if(A.upper)A.upper.visible=show;
+  // 화면 밖으로 조금 나간 어깨는 추정값이라도 쓴다
+  let q=near?A.root.quaternion.clone():new T.Quaternion();
+  if(near&&sh){const x=faceOn(pt(11).sub(pt(12)).normalize()),y=V(0,1,0),z=x.clone().cross(y).normalize();y.copy(z).cross(x);q.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))}
+  if(lm&&(arOn&&source==="cam"?!near&&edge(11)&&edge(12):[11,12,23,24].every(seen))){
+    const L=pt(23),Rr=pt(24),up=pt(11).add(pt(12)).sub(L.clone().add(Rr)).normalize(),x=L.sub(Rr).normalize();if(arOn&&source==="cam"&&better)faceOn(x.add(pt(11).sub(pt(12)).normalize()).normalize());
+    const z=x.clone().cross(up).normalize(),y=z.clone().cross(x);q.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
+  }
+  A.root.quaternion.slerp(q,live?ease*(.10+.90*T.MathUtils.smoothstep(A.root.quaternion.angleTo(q),.06,.32)):ease);
+  let want=V(0,A.hip.y,0),sc=1;
+  if(arOn&&img){
+    // 화면 좌표의 골반에 놓고 다리(없으면 몸통) 길이로 크기를 맞춘다
+    const vw=cam.videoWidth||640,vh=cam.videoHeight||480,k=Math.max(innerWidth/vw,innerHeight/vh);
+    const H=2*3.6*Math.tan(view.fov*Math.PI/360),px=H/innerHeight;
+    const S=i=>V((img[i].x-.5)*vw*k*px,(.5-img[i].y)*vh*k*px+1,0);
+    const m=S(23).add(S(24)).multiplyScalar(.5),D=(a,b)=>S(a).distanceTo(S(b)),W=(a,b)=>pt(a).distanceTo(pt(b));
+    const pairs=[[23,25],[24,26],[25,27],[26,28],[11,23],[12,24],...(near?[[11,12]]:[])].filter(p=>p.every(i=>near&&i<13?edge(i):seen(i)));
+    const flat=(a,b)=>{const d=pt(a).sub(pt(b));return Math.hypot(d.x,d.y)};
+    let s=0,w=0;for(const[a,b]of pairs){s+=D(a,b);w+=flat(a,b)}
+  A.S=S;A.wide0??=1.1;const mpLeg=pairs.length?(W(23,25)+W(25,27)+W(24,26)+W(26,28))/2:1,myLeg=(A.limbs[0].len+A.limbs[2].len);
+    if(live){ // 화면 밖 다리는 추측값이라 쓰지 않는다. 보이는 부위만 아바타의 같은 부위 길이와 견준다
+      const mid=(a,b)=>S(a).add(S(b)).multiplyScalar(.5),pm=(a,b)=>pt(a).add(pt(b)).multiplyScalar(.5),lim=A.limbs,Lt=lim[4].home.y-lim[0].home.y,Lw=Math.abs(lim[4].home.x-lim[5].home.x);let a=0,b=0;const put=(D,q,L)=>{const l=q.length()||1;a+=D;b+=L*Math.max(.35,Math.hypot(q.x,q.y)/l)};
+      if(!near)put(mid(11,12).distanceTo(mid(23,24)),pm(11,12).sub(pm(23,24)),Lt);else if(sh)put(D(11,12),pt(11).sub(pt(12)),Lw*A.wide0);
+      if(!near)for(const[i,j,n]of[[23,25,0],[24,26,1],[25,27,2],[26,28,3]])if(seen(i)&&seen(j)&&img[j].y<.97)put(D(i,j),pt(j).sub(pt(i)),lim[n].len);
+      if(!near&&Math.abs(pt(11).sub(pt(12)).normalize().z)<.3&&a){const q=D(11,12)/(a/b*Lw);A.wide0+=(T.MathUtils.clamp(q,.8,1.5)-A.wide0)*.05} // 내 어깨가 아바타보다 넓은 정도를 배워 두었다가 골반이 안 보일 때 쓴다
+      sc=(b>.05?a/b:A.scale/adj.size)*adj.size}
+    else sc=(w>.05?(s/w)*mpLeg/myLeg:A.scale/adj.size)*adj.size;want=m;if(near&&sh)want=S(11).add(S(12)).multiplyScalar(.5).add(V(0,-(A.limbs[4].home.y-A.hip.y)*A.scale,0).applyQuaternion(A.root.quaternion));want.y+=adj.up;
+  } else if(lm&&source==="walk") {want.y+=lm.bob||0;want.z+=lm.go||0}
+  A.scale+=(sc-A.scale)*Math.min(1,ease*(live?.25+.75*T.MathUtils.smoothstep(Math.abs(sc/A.scale-1),.02,.09):.6));
+  A.root.scale.set(A.scale*(arOn?adj.wide:1),A.scale,A.scale*(arOn?adj.wide:1));
+  const off=A.hip.clone().multiply(A.root.scale).applyQuaternion(A.root.quaternion);
+  const goal=want.sub(off);A.fresh?A.root.position.copy(goal):A.root.position.lerp(goal,ease);
+  A.root.updateMatrixWorld(true);
+  // 상의는 길이를 늘리지 않고 통째로 옮겨 화면의 어깨에 맞춘다(골반이 보이면 최대 12cm)
+  {const d=V();if(arOn&&img&&A.upper&&(near?sh:seen(11)&&seen(12))){for(const n of[4,5]){const b=A.limbs[n].bone;b.position.copy(A.limbs[n].at);b.updateMatrixWorld(true);d.add(A.S(n+7)).sub(b.getWorldPosition(V()))}d.multiplyScalar(.5);d.y+=adj.up;d.z=0;if(!near)d.clampLength(0,.12*A.scale);d.y+=adj.tup}UI.wide.value=arOn?wideTop:1;A.fresh||A.wasNear!==near?LIFT.value.copy(d):LIFT.value.lerp(d,ease);A.wasNear=near}
+  for(const l of A.limbs){const n=A.limbs.indexOf(l);
+    // 상의: 어깨 위치는 사람마다 다르므로 화면의 어깨 쪽으로 최대 10cm까지 옮긴다
+    if(n===4||n===5){const on=arOn&&img&&A.upper&&seen(l.a);l.bone.position.copy(l.at);l.bone.updateMatrixWorld(true);const w=l.bone.getWorldPosition(V()),d=V();if(on){const g=A.S(l.a).sub(LIFT.value);g.y+=adj.up;d.set(g.x-w.x,g.y-w.y,0).divideScalar(A.scale).clampLength(0,.1)}if(!on){const ang=l.cur?l.cur.angleTo(V(0,-1,0).applyQuaternion(A.root.quaternion)):0,k=T.MathUtils.smoothstep(ang,1.0,2.9);d.set((n===4?-1:1)*.02*k,.055*k,0).applyQuaternion(A.root.quaternion)}l.shift.lerp(d,ease);
+      l.bone.position.copy(l.bone.parent.worldToLocal(w.add(l.shift.clone().multiplyScalar(A.scale))));l.bone.updateMatrixWorld(true)}
+    const rd=l.rest.clone().applyQuaternion(A.root.quaternion);
+    let d=lm&&seen(l.a)&&seen(l.b)?pt(l.b).sub(pt(l.a)).normalize():rd.clone(),stretch=1;
+    if(arOn&&img&&lm&&(A.upper||A.limbs.indexOf(l)<4)&&seen(l.a)&&seen(l.b)){
+      // 방향만 화면 관절에 맞춘다. 옷 치수를 지키려고 길이는 절대 늘이지 않는다
+      const from=l.bone.getWorldPosition(V()),to=A.S(l.b);to.y+=adj.up;if(A.limbs.indexOf(l)>3)to.sub(LIFT.value);const fx=to.x-from.x,fy=to.y-from.y,f=Math.hypot(fx,fy)||1e-6;let flat=Math.max(.35,Math.hypot(d.x,d.y));if(live&&n>3){const q=Math.max(.18,Math.min(1,f/(l.len*A.scale))),g=flat-q;if(g>0)flat-=g*T.MathUtils.smoothstep(g,.08,.3)}d=V(fx/f*flat,fy/f*flat,(live&&n>3?(d.z>-.3?1:-1):Math.sign(d.z))*Math.sqrt(1-Math.min(1,flat*flat))).normalize();
+      if(n>3)stretch=T.MathUtils.clamp(f/(l.len*A.scale*Math.min(1,flat)),.85,1.6); // 팔 길이 차이는 뼈대만 맞춘다. 손목에 접혀 있던 소매가 그만큼 펴진다
+    }
+    l.s+=(stretch-l.s)*ease;for(const[o,p]of l.chain)o.position.copy(p).multiplyScalar(l.s);
+    if(live&&l.cur&&ease>.5){const g=Math.abs(d.z-l.cur.z);d.z=l.cur.z+(d.z-l.cur.z)*(.12+.88*T.MathUtils.smoothstep(g,.10,.45));const f=Math.hypot(d.x,d.y)||1e-6,k=Math.sqrt(Math.max(.02,1-d.z*d.z))/f;d.x*=k;d.y*=k}
+    l.cur=l.cur?l.cur.lerp(d,ease).normalize():d;
+    const w=new T.Quaternion().setFromUnitVectors(rd,l.cur).multiply(A.root.quaternion).multiply(l.q);
+    const pq=l.bone.parent.getWorldQuaternion(new T.Quaternion()).invert();
+    l.bone.quaternion.copy(pq.multiply(w));l.bone.updateMatrixWorld(true);
+  }
+}
+
+// 털이 있는 원단이면 겹을 만든다. 휴대폰은 겹 수를 줄인다
+function fluff(){const f=A.topFab.fuzz;UI.fur.value=f;if(!f)return;const N=Math.round((f>.5?22:9)*(small?.55:1));A.fur=[];for(let q=1;q<=N;q++){const L=q/N,m=A.upper.material.clone();m.transparent=true;m.depthWrite=false;m.normalMap=null;m.roughness=1;m.onBeforeCompile=s=>A0.dress(s,L);m.customProgramCacheKey=()=>"fur";const o=new T.SkinnedMesh(A.upper.geometry,m);o.frustumCulled=false;o.renderOrder=10+q;A.upper.parent.add(o);o.bind(A.upper.skeleton,A.upper.bindMatrix);A.fur.push(o)}}
+const tmp=V();
+function capsules(){return[0,1,2,3].map(i=>{const l=A.limbs[i],a=l.bone.getWorldPosition(V());return{a,d:l.cur.clone().multiplyScalar(l.len*A.scale*l.s),r:(i<2?[.078,.056]:[.054,.036]).map(r=>r*A.scale)}})}
+let solid=true,better=true,lbs=0,iters=8,cost=0; // 천 계산이 화면 한 장 시간(약 16ms)을 넘기려 하면 반복 횟수를 줄여 화면이 밀리지 않게 한다
+const len3=(a,b,c)=>Math.sqrt(a*a+b*b+c*c); // Math.hypot은 넘침 검사 때문에 느리다
+// 뼈를 따라 옷 점을 옮긴다. three.js 의 getVertexPosition 과 같은 값인데, 행렬을 뼈마다 한 번만 곱해 둬서 빠르다
+const SK=new T.Matrix4(),SB=new T.Matrix4();
+function skinTo(o,rep,out){const g=o.geometry.attributes,n=rep.length;let S=o.userData.skin;if(!S||S.rep!==rep){S=o.userData.skin={rep,p:new Float32Array(3*n),i:new Uint16Array(4*n),w:new Float32Array(4*n),M:new Float32Array(16*o.skeleton.bones.length)};for(let k=0;k<n;k++){const r=rep[k];S.p[3*k]=g.position.getX(r);S.p[3*k+1]=g.position.getY(r);S.p[3*k+2]=g.position.getZ(r);for(let c=0;c<4;c++){S.i[4*k+c]=16*g.skinIndex.getComponent(r,c);S.w[4*k+c]=g.skinWeight.getComponent(r,c)}}S.used=[...new Set(S.i.filter((_,k)=>S.w[k]>0))]}
+  const{p,i:I,w:W,M}=S,B=o.skeleton.boneMatrices;for(const b of S.used){SB.fromArray(B,b);SK.multiplyMatrices(o.matrixWorld,o.bindMatrixInverse).multiply(SB).multiply(o.bindMatrix).toArray(M,b)}
+  for(let k=0;k<n;k++){const j=3*k,x=p[j],y=p[j+1],z=p[j+2];let X=0,Y=0,Z=0;for(let c=4*k;c<4*k+4;c++){const w=W[c];if(!w)continue;const m=I[c];X+=w*(M[m]*x+M[m+4]*y+M[m+8]*z+M[m+12]);Y+=w*(M[m+1]*x+M[m+5]*y+M[m+9]*z+M[m+13]);Z+=w*(M[m+2]*x+M[m+6]*y+M[m+10]*z+M[m+14])}out[j]=X;out[j+1]=Y;out[j+2]=Z}}
+function cloth(dt){const began=performance.now();
+  const {rep,x,v,tgt,edge,len,free,map,fab}=A,n=rep.length;
+  A.pants.skeleton.update();
+  skinTo(A.pants,rep,tgt);lbs+=(performance.now()-began-lbs)*.05;
+  if(A.skirt){x.set(tgt);v.fill(0);A.tprev.set(tgt);return} // 원피스·치마를 입으면 바지는 보이지 않으니 풀지 않는다
+  let jump=0;for(let i=0;i<n;i+=50)jump=Math.max(jump,Math.abs(tgt[3*i]-x[3*i])+Math.abs(tgt[3*i+1]-x[3*i+1]));
+  const PH=A.phys,rp=realPhys&&swayOn&&PH?.pants>=0&&PH.x&&PH.done>=PH.from&&!PH.fresh;
+  if(rp){const X=PH.x[PH.pants],h=PH.log?.find(q=>q.seq===PH.done),sc=A.scale,o=h?.pt,ks=h?sc/h.sc:0;let d=0,m=0;for(let j=0;j<x.length;j+=60){d+=Math.abs(X[j]*sc-tgt[j]);m++}if(!(d/m<.3*sc)){PH.fresh=true;x.set(tgt)}else for(let j=0;j<x.length;j++)x[j]=X[j]*sc+(o&&lateOn?tgt[j]-o[j]*ks:0);v.fill(0)}
+  else if(A.fresh||!swayOn||jump>.6*A.scale){x.set(tgt);if(solid)keepOut(x);v.fill(0);A.fresh=false}
+  else{
+    // 몸이 움직인 만큼 옷도 바로 옮기고(carry), 나머지만 늦게 따라오게 해 흔들림은 남기고 지연은 없앤다
+    const last=A.tprev,loose=A.loose,steps=better?1:2,h=Math.min(Math.max(dt,.002),.033)/steps,caps=capsules(),damp=Math.pow(fab.damp,h*60),prev=A.nr,sc=A.scale;
+    let sp=0;for(let i=0;i<n;i+=9)sp+=Math.abs(tgt[3*i]-last[3*i])+Math.abs(tgt[3*i+1]-last[3*i+1])+Math.abs(tgt[3*i+2]-last[3*i+2]);const go=stir(A,sp/(n/9)/(h*steps)/sc,h);
+    for(let i=0;i<n;i++){const k=better?1-.25*loose[i]:0;for(let j=3*i;j<3*i+3;j++)x[j]+=(tgt[j]-last[j])*k}
+    for(let s=0;s<steps;s++){
+      prev.set(x);const fo=fab.follow+(.45-fab.follow)*(1-go);
+      for(let i=0;i<n;i++){const f=better?loose[i]:free[i],p=1-Math.pow((1-fo)*f,h*60);
+        for(let c=0;c<3;c++){const j=3*i+c;if(f<.02){x[j]=tgt[j];continue}
+          x[j]+=v[j]*damp*h*f-(c===1?fab.g*sc*h*h*f:0);x[j]+=(tgt[j]-x[j])*p}}
+      A.lam.fill(0);A.H.lam.fill(0);const pull=1/(fab.k*h*h),push=pull*60,fold=1/(h*h*(4+240*fab.bend*fab.bend));
+      for(let it=0;it<iters;it++){xpbd(x,A.im,edge,len,A.lam,pull,push,sc);if(!it)xpbd(x,A.im,A.H.o,A.H.l,A.H.lam,fold*8,fold,sc)}
+      for(const c of caps){const dd=c.d.lengthSq();for(let i=0;i<n;i++){if(!free[i])continue;const j=3*i,px=x[j]-c.a.x,py=x[j+1]-c.a.y,pz=x[j+2]-c.a.z;
+        const t=(px*c.d.x+py*c.d.y+pz*c.d.z)/dd;if(t<.04||t>1)continue;const fade=Math.min(1,(t-.04)/.4);const qx=px-c.d.x*t,qy=py-c.d.y*t,qz=pz-c.d.z*t,r=(c.r[0]+(c.r[1]-c.r[0])*t)*(.55+.45*fade*fade*(3-2*fade)),m=len3(qx,qy,qz);
+        if(m<r&&m>1e-6){const k=r/m-1;x[j]+=qx*k;x[j+1]+=qy*k;x[j+2]+=qz*k}}}
+      // 빠르게 움직여도 옷이 다리에서 빠지지 않게, 몸에서 떨어지는 거리를 제한
+      for(let i=0;i<n;i++){const j=3*i,m=(.004+fab.slack*(better?loose[i]:free[i]))*A.scale,dx=x[j]-tgt[j],dy=x[j+1]-tgt[j+1],dz=x[j+2]-tgt[j+2],d=len3(dx,dy,dz);if(d>m){const k=m/d;x[j]=tgt[j]+dx*k;x[j+1]=tgt[j+1]+dy*k;x[j+2]=tgt[j+2]+dz*k}}
+      if(solid)keepOut(x);
+      for(let j=0;j<x.length;j++)v[j]=T.MathUtils.clamp((x[j]-prev[j])/h,-6,6);
+    }
+  }
+  A.tprev.set(tgt);
+  if(!rp)tugged(x,false);const p=A.cloth.geometry.attributes.position,nn=A.cloth.geometry.attributes.normal,ix=A.cloth.geometry.index.array,N=A.nr;N.fill(0);
+  for(let i=0;i<ix.length;i+=3){const a=map[ix[i]]*3,b=map[ix[i+1]]*3,c=map[ix[i+2]]*3,ux=x[b]-x[a],uy=x[b+1]-x[a+1],uz=x[b+2]-x[a+2],wx=x[c]-x[a],wy=x[c+1]-x[a+1],wz=x[c+2]-x[a+2];
+    const X=uy*wz-uz*wy,Y=uz*wx-ux*wz,Z=ux*wy-uy*wx;for(const q of[a,b,c]){N[q]+=X;N[q+1]+=Y;N[q+2]+=Z}}
+  for(let i=0;i<map.length;i++){const k=map[i]*3;p.array[3*i]=x[k];p.array[3*i+1]=x[k+1];p.array[3*i+2]=x[k+2];const m=len3(N[k],N[k+1],N[k+2])||1;nn.array[3*i]=N[k]/m;nn.array[3*i+1]=N[k+1]/m;nn.array[3*i+2]=N[k+2]/m}
+  p.needsUpdate=nn.needsUpdate=true;if(!rp)untug(x,false);
+  cost+=(performance.now()-began-cost)*.05;if(cost>10&&iters>4){iters--;cost=8}else if(cost<5&&iters<8){iters++;cost=7}
+}
+
+function keepOut(x){const{wall:W,body}=A,M=body.skeleton.boneMatrices,s=A.scale,n=A.rep.length;body.skeleton.update();
+  for(let k=0;k<n;k++){const g=W.gap[k];if(g===-1)continue;const a=3*k,px=W.p[a],py=W.p[a+1],pz=W.p[a+2],nx=W.n[a],ny=W.n[a+1],nz=W.n[a+2];let X=0,Y=0,Z=0,U=0,V_=0,R_=0;
+    for(let m=0;m<4;m++){const w=W.w[4*k+m];if(!w)continue;const o=W.i[4*k+m]*16;X+=w*(M[o]*px+M[o+4]*py+M[o+8]*pz+M[o+12]);Y+=w*(M[o+1]*px+M[o+5]*py+M[o+9]*pz+M[o+13]);Z+=w*(M[o+2]*px+M[o+6]*py+M[o+10]*pz+M[o+14]);U+=w*(M[o]*nx+M[o+4]*ny+M[o+8]*nz);V_+=w*(M[o+1]*nx+M[o+5]*ny+M[o+9]*nz);R_+=w*(M[o+2]*nx+M[o+6]*ny+M[o+10]*nz)}
+    const l=len3(U,V_,R_)||1;U/=l;V_/=l;R_/=l;const dx=x[a]-X,dy=x[a+1]-Y,dz=x[a+2]-Z,d=dx*U+dy*V_+dz*R_,min=g*s;if(d<min&&d>-.1*s){const q=min-d;x[a]+=U*q;x[a+1]+=V_*q;x[a+2]+=R_*q}}}
+
+function walkPose(t){
+  const o=[];for(let i=0;i<33;i++)o[i]={x:0,y:0,z:0,visibility:1};const set=(i,x,y,z)=>o[i]={x,y:-y,z:-z,visibility:1},w=t*4.2;
+  for(const[s,hip,kn,an,sh,el,wr,ph]of[[1,23,25,27,11,13,15,0],[-1,24,26,28,12,14,16,Math.PI]]){
+    const a=.48*Math.sin(w+ph),b=a-.15-.55*Math.max(0,Math.cos(w+ph)),X=s*.1,arm=-.45*Math.sin(w+ph);
+    set(hip,X,0,0);set(kn,X+s*.02,-.42*Math.cos(a),.42*Math.sin(a));set(an,X+s*.03,-.42*Math.cos(a)-.42*Math.cos(b),.42*Math.sin(a)+.42*Math.sin(b));
+    set(sh,s*.17,.5,0);set(el,s*.25,.5-.26*Math.cos(arm),.26*Math.sin(arm));set(wr,s*.27,.5-.26*Math.cos(arm)-.24*Math.cos(arm+.3),.26*Math.sin(arm)+.24*Math.sin(arm+.3))}
+  o.bob=-.02*Math.abs(Math.sin(w));return o;
+}
+
+// 제자리 계단 오르기와 달리기. 두 다리가 번갈아 움직인다
+const SPEED={walk:4.2,stairs:3.6,run:8.4},phaseNow=()=>Date.now()/1000%1e4*(SPEED[act]||0);
+function gaitPose(w){const run=act==="run",o=[];for(let i=0;i<33;i++)o[i]={x:0,y:0,z:0,visibility:1};const set=(i,x,y,z)=>o[i]={x,y:-y,z:-z,visibility:1};let low=9;
+  for(const[s,hip,kn,an,sh,el,wr,ph]of[[1,23,25,27,11,13,15,0],[-1,24,26,28,12,14,16,Math.PI]]){const S=Math.sin(w+ph),C=Math.cos(w+ph),a=run?.24+.63*S:1.13*Math.max(0,S)**.8,b=run?a-.3-1.15*Math.max(0,C):a-1.3*Math.max(0,S)**.8,X=s*.1,arm=-(run?.65:.35)*S,f=arm+(run?1.45:.35);
+    const y=-.42*Math.cos(a)-.42*Math.cos(b);low=Math.min(low,y);set(hip,X,0,0);set(kn,X+s*.02,-.42*Math.cos(a),.42*Math.sin(a));set(an,X+s*.03,y,.42*Math.sin(a)+.42*Math.sin(b));set(sh,s*.17,.5,0);set(el,s*.25,.5-.26*Math.cos(arm),.26*Math.sin(arm));set(wr,s*.24,.5-.26*Math.cos(arm)-.24*Math.cos(f),.26*Math.sin(arm)+.24*Math.sin(f))}
+  o.bob=-.84-low+(run?.05*Math.abs(Math.cos(w)):0);return o}
+// 아바타 자세: 관절 각도(도)를 정해 두고 부드럽게 옮겨 간다
+let act="stand";const POSE={spin:[5,2,38,30],high:[4,0,158,166],split:[4,0,20,10],jump:[4,0,24,14],neck:[4,0,34,-118],hem:[4,0,20,-24],stand:[4,0,12,4],arms:[4,0,100,96],sit:[86,2,22,10]},cur=[4,0,12,4];
+function stillPose(dt){const w=POSE[act],k=1-Math.exp(-dt*5);const hard=act==="sit"&&A?squeeze():0;w.forEach((v,i)=>cur[i]+=(v-cur[i])*(i<2&&hard?k*(1-.72*hard*T.MathUtils.smoothstep(cur[0],15,60)):k));if(hard>.3&&cur[0]>20&&cur[0]<80)cur[0]+=Math.sin(performance.now()/38)*.35*hard;const o=[],R=Math.PI/180,[th,sh,ua,fa]=cur;for(let i=0;i<33;i++)o[i]={x:0,y:0,z:0,visibility:1};const set=(i,x,y,z)=>o[i]={x,y:-y,z:-z,visibility:1};
+  for(const[s,hip,kn,an,so,el,wr]of[[1,23,25,27,11,13,15],[-1,24,26,28,12,14,16]]){const X=s*.1,a=th*R,b=sh*R,ky=-.42*Math.cos(a),kz=.42*Math.sin(a);set(hip,X,0,0);set(kn,X+s*.03,ky,kz);set(an,X+s*.04,ky-.42*Math.cos(b),kz+.42*Math.sin(b));
+    const f=act==="sit"?.16:act==="neck"?.13:act==="hem"?.12:.03;set(so,s*.17,.5,0);set(el,s*(.17+.26*Math.sin(ua*R)),.5-.26*Math.cos(ua*R),f);set(wr,s*(.17+.26*Math.sin(ua*R)+.24*Math.sin(fa*R)),.5-.26*Math.cos(ua*R)-.24*Math.cos(fa*R),f*2.6)}
+  o.bob=-.42*(1-Math.cos(th*R))*.98;
+  if(act==="neck"||act==="hem"){const k2=T.MathUtils.smoothstep(clock,.1,.9),nk=act==="neck",pullZ=nk&&grip?.auto?grip.off.length()/A.scale:0;for(const[el,wr,s]of[[13,15,1],[14,16,-1]]){const e0=o[el],w0=o[wr],mix=(q,x,y,z)=>({x:q.x+(x-q.x)*k2,y:q.y+(-y-q.y)*k2,z:q.z+(-z-q.z)*k2,visibility:1});o[el]=mix(e0,s*(nk?.29:.27),nk?.29:.27,nk?.10:.06);o[wr]=mix(w0,s*(nk?.085:.12),(nk?.44:.03)-pullZ*.7,(nk?.19:.17)+pullZ*.4)}}
+  if(act==="split"){const k=.5-.5*Math.cos(Math.min(1,(hop+=dt)/1.2)*Math.PI),a=.62*k;for(const[kn,an,s]of[[25,27,1],[26,28,-1]]){set(kn,s*(.1+.42*Math.sin(a)),-.42*Math.cos(a),0);set(an,s*(.1+.84*Math.sin(a)),-.84*Math.cos(a),0)}o.bob=-.84*(1-Math.cos(a))}
+  if(act==="spin"){hop=(hop+dt)%4.2;const t=T.MathUtils.smootherstep(hop,.3,3.1)*Math.PI*4,c=Math.cos(t),q=Math.sin(t);for(let i=0;i<33;i++){const{x,z}=o[i];o[i].x=x*c+z*q;o[i].z=-x*q+z*c}}
+  if(act==="jump"){hop=(hop+dt)%2.1;const t=hop-.55,air=.62,dip=hop<.45?Math.sin(hop/.45*Math.PI):0;let y=-.09*dip;if(t>0&&t<air)y=.30*4*(t/air)*(1-t/air);o.bob+=y;const up=t>0&&t<air?1:0;
+    for(const[so,el,wr,s]of[[11,13,15,1],[12,14,16,-1]]){const a=(24+up*60*Math.sin(Math.PI*Math.min(1,Math.max(0,t/air))))*R;set(el,s*(.17+.26*Math.sin(a)),.5-.26*Math.cos(a),.03);set(wr,s*(.17+.5*Math.sin(a)),.5-.5*Math.cos(a),.08)}
+    for(const[kn,an,s]of[[25,27,1],[26,28,-1]]){const b=dip*26*R;set(kn,s*.13,-.42*Math.cos(b),.42*Math.sin(b));set(an,s*.14,-.42*Math.cos(b)-.42*Math.cos(b),0)}}
+  return o}
+let hop=0;
+// 걸어 나오기: 뒤에서 4초 걸어와 서고, 한 바퀴 돌고, 다시 선다. 발이 미끄러지지 않게 걸음 폭과 나아가는 속도를 맞춘다
+const SHOW={from:-1.45,to:.55,speed:1.04};function showPose(dt){hop+=dt;const w0=.8,t=Math.max(0,hop-w0),up=.7,dist=SHOW.to-SHOW.from,T1=dist/SHOW.speed+up/2,ramp=t<up?t*t/(2*up):t-up/2,go=Math.min(dist,SHOW.speed*ramp),end=T.MathUtils.smoothstep(t,T1-.35,T1+.3),k=T.MathUtils.smoothstep(t,0,up)*(1-end);
+  const b=stillAs("stand",dt),a=walkPose(ramp),o=[];for(let i=0;i<33;i++){const p=a[i],q=b[i];o[i]={x:q.x+(p.x-q.x)*k,y:q.y+(p.y-q.y)*k,z:q.z+(p.z-q.z)*k,visibility:1}}o.bob=(a.bob||0)*k+(b.bob||0)*(1-k);o.go=SHOW.from+go;
+  const r=T.MathUtils.smootherstep(t,T1+.7,T1+2.9)*Math.PI*2,c=Math.cos(r),s=Math.sin(r);for(let i=0;i<33;i++){const{x,z}=o[i];o[i].x=x*c+z*s;o[i].z=-x*s+z*c}return o}
+const stillAs=(p,dt)=>{const k=act;act=p;const o=stillPose(dt);act=k;return o};
+let detector=null,lastVideo=-1,misses=0,infer=0,shown=0,newPose=false;
+let mpv=null,mpfs=null,handNet=null,handLoad=false;
+const net=async hand=>{mpv??=await import("./vendor/mp/vision_bundle.mjs");mpfs??=await mpv.FilesetResolver.forVisionTasks("./vendor/mp");const near="./vendor/"+(hand?"hand_landmarker.task":"pose_landmarker_lite.task"),far="https://storage.googleapis.com/mediapipe-models/"+(hand?"hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task":"pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task"),path=(await fetch(near,{method:"HEAD"})).ok?near:far,make=d=>mpv[hand?"HandLandmarker":"PoseLandmarker"].createFromOptions(mpfs,{baseOptions:{modelAssetPath:path,delegate:d},runningMode:hand?"IMAGE":"VIDEO",...(hand?{numHands:1,minHandDetectionConfidence:.35}:{numPoses:1})});try{return await make("GPU")}catch{return await make("CPU")}};
+async function startCam(){
+  $("start").disabled=true;
+  try{
+    say("카메라를 여는 중");const st=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30},facingMode:"user"},audio:false});
+    cam.srcObject=st;await cam.play();
+    detector??=await net(false);
+    source="cam";lm=null;mode();say("전신이 보이게 두세 걸음 물러서 주세요");
+  }catch(e){say(e.name==="NotAllowedError"?"카메라 권한이 꺼져 있습니다. 주소창 왼쪽에서 카메라를 허용한 뒤 다시 눌러 주세요":"웹캠을 시작하지 못했습니다: "+e.message)}
+  $("start").disabled=false;
+}
+function got(r,at){if(r.worldLandmarks?.[0]){raws[shown]=r.landmarks[0];use(r.worldLandmarks[0],r.landmarks[0],at);misses=0}else{raws[shown]=null;if(++misses>20){lm=null;say("사람이 보이지 않습니다. 전신이 나오게 서 주세요")}}}
+const palmC=document.createElement("canvas"),px2=palmC.getContext("2d",{alpha:false});palmC.width=palmC.height=256;
+function readHand(c,w){const t0=performance.now();const a=img[w],b=img[w+4],W=c.width,H=c.height,sh=Math.hypot((img[11].x-img[12].x)*W,(img[11].y-img[12].y)*H),z=Math.max(80,sh*.95,Math.hypot((a.x-img[w-2].x)*W,(a.y-img[w-2].y)*H)*1.05),x0=(a.x+(b.x-a.x)*.8)*W-z/2,y0=(a.y+(b.y-a.y)*.8)*H-z/2;px2.fillRect(0,0,256,256);px2.drawImage(c,x0,y0,z,z,0,0,256,256);const r=handNet.detect(palmC).landmarks?.[0];seenN.ms+=(performance.now()-t0-seenN.ms)*.15;gotHand(w,r&&r.map(p=>({x:(x0+p.x*z)/W,y:(y0+p.y*z)/H})))}
+const small2=document.createElement("canvas"),sx2=small2.getContext("2d",{alpha:false});let stamp=0,poseAt=0,handJob=null,handAt=0;
+// 손은 화면을 그린 뒤 남는 시간에 읽는다. 잡고 있을 때는 1초에 15번, 아니면 10번
+function handLater(){const j=handJob;handJob=null;if(!j||!handNet||!img)return;handAt=performance.now();readHand(j[0],j[1])}
+function detect(){
+  if(source!=="cam"||!detector||cam.readyState<2||cam.currentTime===lastVideo||performance.now()-poseAt<29)return;poseAt=performance.now();
+  lastVideo=cam.currentTime;const c=grab(),k=(shots-1)%3,t0=performance.now();stamp=Math.max(stamp+1,t0);
+  small2.width=512;small2.height=Math.round(512*c.height/c.width);sx2.drawImage(c,0,0,small2.width,small2.height);
+  const d=detector.detectForVideo(small2,stamp);infer+=(performance.now()-t0-infer)*.1;shown=k;got(d);newPose=true;seenN.pose++;
+  const w=performance.now()-handAt>(grip?.hand?62:95)?handNear():0;if(w){if(handNet)handJob=[c,w];else if(!handLoad){handLoad=true;net(true).then(n=>handNet=n).catch(e=>{console.warn("손 인식을 쓰지 못함",e);handOn=false})}}
+}
+if("requestVideoFrameCallback"in HTMLVideoElement.prototype){const f=()=>{try{detect()}finally{cam.requestVideoFrameCallback(f)}};cam.requestVideoFrameCallback(f)}
+// One Euro 필터: 가만히 있으면 강하게 눌러 떨림을 없애고, 빨리 움직이면 약하게 눌러 늦지 않게 한다
+const euro=(o,n,dt,base,beta,still=0)=>n.map((p,k)=>{const q={visibility:p.visibility};for(const c of"xyz"){const z=c==="z"?.35:1,a=f=>1/(1+1/(2*Math.PI*f*dt)),old=o?.[k];
+  if(!old){q[c]=p[c];q["d"+c]=0;continue}const v=old["d"+c]+((p[c]-old[c])/dt-old["d"+c])*a(3);q["d"+c]=v;q[c]=old[c]+(p[c]-old[c])*a((base+beta*Math.max(0,Math.abs(v)-still))*z)}return q});
+// 자세를 읽은 바로 그 장면을 옷과 같은 순간에 바꾼다: 몸과 옷이 어긋나지 않고, 일부러 한 장 늦출 필요도 없다
+const ring=[0,1,2].map(()=>document.createElement("canvas")),bg=$("bg"),bx=bg.getContext("2d",{alpha:false});let shots=0;
+function grab(){const c=ring[shots++%3],w=cam.videoWidth,h=cam.videoHeight;if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.getContext("2d").drawImage(cam,0,0);caps3[(shots-1)%3]=capNow;return c}
+function backdrop(){if(!arOn||!shots)return;const c=ring[better?shown:(shots-1)%3];if(bg.width!==c.width||bg.height!==c.height){bg.width=c.width;bg.height=c.height}bx.drawImage(c,0,0);if(tick%10===0)matchLight(c)}
+const raws=[null,null,null],caps3=[null,null,null];let capNow=null;
+let useAt=0;
+function use(w,i,now=performance.now()){const dt=Math.min(.2,Math.max(.005,(now-useAt)/1000));useAt=now;if(better){lm=euro(lm,w,dt,.9,16,.18);img=euro(img,i,dt,.9,34,.07)}else{const mix=(o,n)=>o?n.map((p,k)=>({x:o[k].x+(p.x-o[k].x)*.55,y:o[k].y+(p.y-o[k].y)*.55,z:o[k].z+(p.z-o[k].z)*.35,visibility:p.visibility})):n.map(p=>({...p}));lm=mix(lm,w);img=mix(img,i)}}
+
+const press=(i,b)=>$(i).setAttribute("aria-pressed",b);
+function setAR(b){arOn=b;worn=false;wearT=performance.now();$("back").hidden=!b||source!=="cam";UI.onMe.value=b?1:0;document.body.classList.toggle("ar",b);press("ar",b);if(room)room.visible=!b;light();resize();$("fit").hidden=!b;zoom.z=1;R.setPixelRatio(Math.min(devicePixelRatio,b?1.25:2));mode();if(A){A.body.visible=!b;A.occ.visible=b;A.fresh=true;A.phys=null;buildWorld();A.scale=1}orbit.enabled=!b;if(b){view.position.set(0,1,3.6);view.rotation.set(0,0,0)}else orbit.update()}
+for(const k of['up','tup'])$(k).oninput=e=>adj[k]=+e.target.value;$('tw').oninput=e=>wideTop=+e.target.value;
+$("start").onclick=async()=>{await startCam();if(source==="cam"&&!arOn){$("panel").hidden=true;setAR(true)}if(source==="cam"&&sel.g!=="f"&&D.products.some(p=>p.g.includes("f"))){sel.g="f";pick()}};
+$("walk").onclick=()=>{if(arOn){setAR(false);say("아바타가 내 움직임을 따라 합니다");return}source="walk";lm=img=null;setAR(false);say("끌면 돌아가고, 휠이나 두 손가락으로 확대됩니다")};
+const mode=()=>{const av=!arOn;document.body.classList.toggle("mirror",source==="cam");orbit.rotateSpeed=source==="cam"?-1:1;$("poses").hidden=!av;for(const b of $("poses").children)b.setAttribute("aria-pressed",source==="cam"?b.dataset.p==="me":b.dataset.p===act);press("walk",av);$("walk").hidden=source!=="cam";$("start").hidden=source==="cam"&&arOn};
+for(const b of $("poses").children)b.onclick=async()=>{if(b.dataset.p==="me"){if(source!=="cam")await startCam();if(source==="cam")say("아바타가 내 움직임을 따라 합니다. 전신이 보이게 서 주세요")}else{source="walk";const was=act;act=act===b.dataset.p?"stand":b.dataset.p;hop=clock=0;lm=img=null;if((act==="show"||was==="show")&&A){A.fresh=true;A.root.quaternion.identity();if(A.phys)A.phys.fresh=true}if(act==="jump"&&!arOn){view.position.set(.3,.28,3.1);orbit.target.set(0,1.05,0);orbit.update()}else if(view.position.y<.5){view.position.set(0,1,3.6);orbit.target.set(0,.95,0);orbit.update()}say("끌면 돌아가고, 휠이나 두 손가락으로 확대됩니다")}mode()};
+$("ar").onclick=()=>{if(source!=="cam"&&!arOn){say("먼저 웹캠을 시작해 주세요");return}setAR(!arOn)};
+$("pull").onclick=()=>{pullOn=!pullOn;press("pull",pullOn);if(source==="cam"){return}$("stage").style.cursor=pullOn?"grab":"";say(pullOn?"옷을 잡고 당겨 보세요. 원단이 늘어나는 만큼만 따라옵니다":"끌면 돌아가고, 휠이나 두 손가락으로 확대됩니다")};
+$("pullc").onclick=()=>{PULL.value=PULL.value?0:1;press("pullc",!!PULL.value)};
+$("pickb").onclick=()=>{const h=$("panel").hidden=!$("panel").hidden;$("pickb").setAttribute("aria-expanded",!h)};
+// 원단 카드: 상품에 적힌 값과 소재로 짐작한 값을 구분해 보여 준다
+function card(){const p=by(sel.t||sel.p),f=sel.t?{...fabricNow(p,D.items[`${sel.g}/${sel.t}_${sel.ts}`])}:fabricOf(p,D.items[`${sel.g}/${sel.p}_${sel.s}`]),m=(n,v,t,k)=>`<dt>${n}</dt><dd class="m"><i style="width:${Math.round(100*Math.min(1,v))}%"></i></dd><dd>${t}${k&&f.known.includes(k)?"":" (예상)"}</dd>`;
+  $("card").innerHTML=`<h3>${swap?KIND[swap].ko+"로 바꿔 본 모습":p.name}</h3><dl>${m("신축성",f.stretch/45,(f.known.includes("신축성")?"":"약 ")+(f.known.includes("신축성")?Math.round(f.stretch):Math.max(5,Math.round(f.stretch/5)*5))+"%","신축성")}${m("뻣뻣함",f.bend,f.bend>.7?"뻣뻣함":f.bend>.35?"보통":"잘 접힘")}${m("무게",f.gsm/600,Math.round(f.gsm)+"g/㎡","무게")}${m("통풍",f.air/5,f.air+"/5")}${m("까슬함",f.rough/5,f.rough+"/5")}</dl><p>예상 표시는 상품에 적힌 값이 없어 소재로 짐작한 값입니다.</p>${sel.t?`<p><label>같은 옷을 다른 원단으로 보기<br><select id="swap"><option value="">원래 원단</option>${["jersey","sweat","knit","angora","fur"].map(k=>`<option value="${k}" ${swap===k?"selected":""}>${KIND[k].ko}</option>`).join("")}</select></label></p>`:""}<p><a href="./fabric.html?k=${f.kind}&product=${p.id}">이 원단만 크게 만져 보기</a></p>`;
+  if($("swap"))$("swap").onchange=e=>{swap=e.target.value;pick()}}
+$("glow").onclick=()=>{UI.glow.value=UI.glow.value?0:1;press("glow",!!UI.glow.value);if(room)room.traverse(o=>{if(o.material)o.material.color.setScalar(UI.glow.value?.22:1)});if(UI.glow.value)say("뒤에서 빛을 비춘 모습입니다. 원단 무게로 어림한 값이라 실제와 다를 수 있습니다")};
+$("sway").onclick=()=>{swayOn=!swayOn;press("sway",swayOn)};
+
+// ---------- 두 번째 시점: 손이 가는 곳(목·소매·밑단·가랑이)을 가까이서 보여 준다 ----------
+// 확대: 휠·트랙패드·두 손가락. 가리킨 곳을 중심으로 커지고, 끌면 옮겨지고, 두 번 누르면 원래대로
+const zoom={z:1,x:.5,y:.5},spot=e=>{const x=e.clientX/innerWidth;return[document.body.classList.contains("mirror")?1-x:x,e.clientY/innerHeight]};
+function zoomTo(z2,[u,v]){z2=T.MathUtils.clamp(z2,1,6);const z=zoom.z,x0=T.MathUtils.clamp(zoom.x-.5/z,0,1-1/z),y0=T.MathUtils.clamp(zoom.y-.5/z,0,1-1/z);zoom.x=x0+u/z-u/z2+.5/z2;zoom.y=y0+v/z-v/z2+.5/z2;zoom.z=z2;hold1()}
+const hold1=()=>{const m=.5/zoom.z;zoom.x=T.MathUtils.clamp(zoom.x,m,1-m);zoom.y=T.MathUtils.clamp(zoom.y,m,1-m)};
+{const st=$("stage"),pts=new Map();let gap=0;st.addEventListener("wheel",e=>{if(!arOn)return;e.preventDefault();e.stopPropagation();zoomTo(zoom.z*Math.exp(-e.deltaY*(e.ctrlKey?.012:.0022)),spot(e))},{capture:true,passive:false});
+  st.addEventListener("pointerdown",e=>{if(arOn){pts.set(e.pointerId,spot(e));gap=0}});st.addEventListener("pointermove",e=>{if(!arOn||!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),q=spot(e);pts.set(e.pointerId,q);if(pts.size===1){zoom.x-=(q[0]-o[0])/zoom.z;zoom.y-=(q[1]-o[1])/zoom.z;hold1()}else{const[a,b]=[...pts.values()],d=Math.hypot((a[0]-b[0])*innerWidth,(a[1]-b[1])*innerHeight);if(gap)zoomTo(zoom.z*d/gap,[(a[0]+b[0])/2,(a[1]+b[1])/2]);gap=d}});
+  const up=e=>{pts.delete(e.pointerId);gap=0};addEventListener("pointerup",up);addEventListener("pointercancel",up);st.addEventListener("dblclick",()=>{if(arOn)zoom.z=1})}
+orbit.zoomToCursor=true;orbit.minDistance=.35;orbit.maxDistance=6;
+function aim(){const W=innerWidth,H=innerHeight,z=zoom.z,x0=T.MathUtils.clamp(zoom.x-.5/z,0,1-1/z)*W,y0=T.MathUtils.clamp(zoom.y-.5/z,0,1-1/z)*H,up=W<=760&&!arOn&&$("panel")&&!$("panel").hidden?H*.17:0;if(z>1||up)view.setViewOffset(W,H,x0,y0+up,W/z,H/z);else if(view.view)view.clearViewOffset();$("bg").style.transform=z>1?`translate(${-x0*z}px,${-y0*z}px) scale(${z})`:""}
+
+// ---------- 지연 측정: 화면에 보이는 장면의 무릎·발목과 옷의 무릎·발목을 매 장면 비교한다 ----------
+UI.tuck.value=-9;let run=null,camLag=null,e2e=null;
+$("better").onclick=()=>{better=!better;lm=img=null;press("better",better);A&&(A.fresh=true)};
+if("requestVideoFrameCallback"in HTMLVideoElement.prototype){const f=(now,m)=>{if(m.captureTime){capNow=m.captureTime;const d=performance.now()-m.captureTime;if(d>0&&d<1000)camLag=camLag===null?d:camLag+(d-camLag)*.1}cam.requestVideoFrameCallback(f)};cam.requestVideoFrameCallback(f)}
+function rings(){if(A.joints)return A.joints;const g=A.pants.geometry.attributes.position,o={25:[],26:[],27:[],28:[]};let hi=-1;for(let i=0;i<g.count;i++)hi=Math.max(hi,g.getY(i));
+  A.rep.forEach((r,i)=>{const y=g.getY(r)/hi,l=g.getX(r)>0;if(Math.abs(y-.45)<.035)o[l?25:26].push(i);if(Math.abs(y-.17)<.035)o[l?27:28].push(i)});
+  if(A.upper){A.g.updateMatrixWorld(true);const q=A.upper.geometry.attributes.position;A.elbow={13:[],14:[]};for(const[i,n]of[[13,6],[14,7]]){const e=A.limbs[n].home;for(let k=0;k<q.count;k++)if(Math.hypot(q.getX(k)-e.x,q.getY(k)-e.y,q.getZ(k)-e.z)<.1)A.elbow[i].push(k);A.elbow[i]=A.elbow[i].filter((_,k)=>k%3===0)}}
+  return A.joints=o}
+$("table").onclick=()=>board();
+$("meter").onclick=()=>{if(!arOn){if(source==="walk"){tour={i:-1,t:0,rows:[],was:act};$("result").hidden=true;$("meter").disabled=true;return}runA={t0:null,age:[],ms:[],fps:[],e2e:[],last:0};$("result").hidden=true;$("meter").disabled=true;return}$("result").hidden=true;run={t0:null,better,sway:swayOn,s:[],fps:[],pose:[],lbs:[],pbd:[],draw:[],e2e:[]};$("meter").disabled=$("better").disabled=true};
+// 아바타 화면의 지연: 화면에 보이는 옷이 몇 ms 전의 몸으로 계산된 것인지 매 장면 잰다. 웹캠을 켰으면 촬영부터 화면까지도 잰다
+// 웹캠 없이 볼 때는 동작을 차례로 해 보며 동작마다 잰다. 처음 0.8초는 동작이 바뀌는 중이라 뺀다
+const TOUR=[["stand","서기"],["walk","걷기"],["stairs","계단"],["run","뛰기"],["sit","앉기"],["jump","점프"],["spin","빙글 돌기"]];let tour=null;
+function measureT(now){const r=tour,P=A?.phys;if(r.last&&now-r.last>700)r.hid=true;if(r.i<0||now-r.t>3800){if(++r.i>=TOUR.length)return tourEnd();act=TOUR[r.i][0];hop=0;r.t=now;r.last=0;r.rows.push({fps:[],ms:[],age:[]})}say(`아바타 지연 측정 중: ${TOUR[r.i][1]} (${r.i+1}/${TOUR.length})`);if(now-r.t<800){r.last=now;return}const q=r.rows[r.i],h=P?.log?.find(z=>z.seq===P.done);if(h?.at)q.age.push(performance.now()-h.at);if(P?.ms)q.ms.push(P.ms);if(r.last)q.fps.push(now-r.last);r.last=now}
+function tourEnd(){const r=tour;tour=null;act=r.was;hop=0;$("meter").disabled=false;if(r.hid){say("화면이 가려져 측정을 멈췄습니다. 창을 띄워 둔 채 다시 재 주세요");return}const m=a=>a.length?[...a].sort((x,y)=>x-y)[a.length>>1]:NaN;keep("avatar",r.rows.map((q,i)=>({motion:TOUR[i][1],fps:1000/m(q.fps),broken_pct:100*q.fps.filter(v=>v>34).length/q.fps.length,cloth_ms:m(q.ms),late_ms:m(q.age)}))).then(()=>board())}
+let runA=null;function measureA(now){if(tour){if(arOn||source!=="walk"){tour=null;$("meter").disabled=false}else measureT(now);return}const r=runA;if(!r)return;if(arOn){runA=null;$("meter").disabled=false;return}r.t0??=now;const e=(now-r.t0)/1000;if(e<10){say(`아바타 지연 측정 중 ${Math.ceil(10-e)}초`);const P=A?.phys,h=P?.log?.find(q=>q.seq===P.done);if(h?.at)r.age.push(performance.now()-h.at);if(P?.ms)r.ms.push(P.ms);if(r.last)r.fps.push(now-r.last);r.last=now;if(source==="cam"&&e2e!==null&&e2e<2000)r.e2e.push(e2e);return}
+  runA=null;$("meter").disabled=false;const f=(a,q)=>{if(!a.length)return"-";const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(b.length*q))].toFixed(0)+"ms"},L=[["몸보다 옷 계산이 늦은 시간",r.age],["옷 계산 한 번",r.ms],["한 장면 간격",r.fps],...(source==="cam"?[["촬영 → 화면 표시",r.e2e]]:[])],b=$("result");
+  b.innerHTML=`<strong>아바타 지연 (10초)</strong><table><tr><th></th><th>보통</th><th>느릴 때(95%)</th></tr>${L.map(([n,a])=>`<tr><td>${n}</td><td>${f(a,.5)}</td><td>${f(a,.95)}</td></tr>`).join("")}</table><button id="close">닫기</button>`;b.hidden=false;$("close").onclick=()=>b.hidden=true;window.__ra=r;say("아바타 지연을 쟀습니다")}
+function measure(now,draw){measureA(now);if(!run)return;if(arOn&&!worn){run.t0=run.t0===undefined?undefined:run.t0+(now-(run.tp??now));run.tp=now;run.d1=run.d2=null;say("골반까지 보이게 물러서면 이어서 잽니다");return}run.tp=now;run.t0??=now;const e=(now-run.t0)/1000;if(e<3){say(`${Math.ceil(3-e)}초 뒤 시작합니다. 무릎까지 보이게 서 주세요`);return}
+  if(e>=13){finish();return}say(`측정 중 ${Math.ceil(13-e)}초 · ${A.upper?"팔과 다리":"다리"}를 움직이고, 손으로 목이나 밑단을 집어 보세요`);
+  run.n0??={...seenN,t:now};run.n1={...seenN,t:now};
+  if(A.sway&&A.upper?.visible){const S=A.sway,d=[];for(let k=0;k<S.n;k+=17)if(!S.arm[k])for(let c=0;c<3;c++)d.push((S.x[3*k+c]-S.tgt[3*k+c])/A.scale);if(run.d1&&run.d2){let e=0;for(let k=0;k<d.length;k++)e+=(d[k]-2*run.d1[k]+run.d2[k])**2;(run.shake??=[]).push(Math.sqrt(e/d.length*3)*100)}run.d2=run.d1;run.d1=d}
+  run.fps.push(fps);run.pose.push(infer);run.lbs.push(lbs);run.pbd.push(cost-lbs+(A.sway?.cost||0));run.draw.push(draw);if(e2e!==null&&e2e<2000)run.e2e.push(e2e);
+  const k=better?shown:Math.max(0,shots-1)%3,raw=raws[k];if(!raw||!A.S)return;const J=rings(),keep=img,row={t:now};
+  for(const i of[25,26,27,28]){const q=raw[i];if((q.visibility??1)<.6||q.y>.98||q.y<0||q.x<0||q.x>1||!J[i].length)continue;img=raw;const s=A.S(i);img=keep;let x=0,y=0;for(const n of J[i]){x+=A.x[3*n];y+=A.x[3*n+1]}row[i]=[x/J[i].length/A.scale*100,y/J[i].length/A.scale*100,s.x/A.scale*100,s.y/A.scale*100]}
+  if(A.upper)for(const i of[13,14]){const q=raw[i],E=A.elbow[i];if((q.visibility??1)<.6||q.y>.98||q.y<0||q.x<0||q.x>1||!E.length)continue;img=raw;const s=A.S(i);img=keep;let x=0,y=0;for(const n of E){A.upper.getVertexPosition(n,tmp);tmp.applyMatrix4(A.upper.matrixWorld);x+=tmp.x+LIFT.value.x+A.mush.fix.array[3*n];y+=tmp.y+LIFT.value.y+A.mush.fix.array[3*n+1]}row[i]=[x/E.length/A.scale*100,y/E.length/A.scale*100,s.x/A.scale*100,s.y/A.scale*100]}
+  run.s.push(row)}
+function finish(){const r=run;run=null;$("meter").disabled=$("better").disabled=false;const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN,med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];let err=[],lagS=[];const part={knee:[],ankle:[],elbow:[]};
+  for(const i of[25,26,27,28,13,14]){const q=r.s.filter(o=>o[i]);if(q.length<60)continue;const bx=med(q.map(o=>o[i][0]-o[i][2])),by=med(q.map(o=>o[i][1]-o[i][3]));
+    q.forEach((o,n)=>{const p=q[n-4];if(!p)return;const v=Math.hypot(o[i][2]-p[i][2],o[i][3]-p[i][3])/(o.t-p.t)*1000;if(v>60&&v<600){const d=Math.hypot(o[i][0]-o[i][2]-bx,o[i][1]-o[i][3]-by);err.push(d);part[i<20?"elbow":i<27?"knee":"ankle"].push(d)}});
+    // 옷의 움직임을 몇 ms 당겨야 몸과 가장 잘 겹치는지
+    const t0=q[0].t,T=q.at(-1).t,at=(c,t)=>{let a=0,b=q.length-1;while(b-a>1){const m=a+b>>1;q[m].t<=t?a=m:b=m}const w=Math.min(1,Math.max(0,(t-q[a].t)/(q[b].t-q[a].t||1)));return q[a][i][c]*(1-w)+q[b][i][c]*w};let best=[1e9,0];
+    let move=0;for(let t=t0;t<T;t+=20)move=Math.max(move,Math.abs(at(3,t)-med(q.map(o=>o[i][3]))));if(move<8)continue;
+    for(let L=-60;L<=300;L+=5){let e=0,n=0;for(let t=t0+80;t<T-320;t+=20){e+=(at(1,t+L)-at(3,t)-by)**2+(at(0,t+L)-at(2,t)-bx)**2;n++}if(e/n<best[0])best=[e/n,L]}lagS.push(best[1])}
+  if(!r.fps.length){say("재지 못했습니다. 다시 눌러 주세요");return}
+  const f=(x,d=0)=>Number.isFinite(x)?x.toFixed(d):"-",res={v:r.better?"개선 켬":"개선 끔",sway:r.sway?"흔들림 켬":"흔들림 끔",err:avg(err),elbow:part.elbow.length<15?NaN:avg(part.elbow),knee:part.knee.length<15?NaN:avg(part.knee),ankle:part.ankle.length<15?NaN:avg(part.ankle),lag:avg(lagS),fps:avg(r.fps),cam:camLag,pose:avg(r.pose),lbs:avg(r.lbs),pbd:avg(r.pbd),draw:avg(r.draw),e2e:avg(r.e2e),hz:r.n1?(r.n1.pose-r.n0.pose)/((r.n1.t-r.n0.t)/1000):NaN,hand:r.n1&&r.n1.tryN-r.n0.tryN>4?100*(r.n1.hit-r.n0.hit)/(r.n1.tryN-r.n0.tryN):NaN,handMs:r.n1&&r.n1.tryN>r.n0.tryN?r.n1.ms:NaN,shake:r.shake?.length?avg(r.shake):NaN,p95:r.e2e.length?[...r.e2e].sort((a,b)=>a-b)[Math.floor(r.e2e.length*.95)]:NaN};window.__r=res;keep("webcam",[toRow(res)]).then(()=>board())}
+// 측정은 끝나는 대로 studio.py 를 거쳐 lag.db(SQLite)에 저장한다. 서버가 안 받으면 브라우저에 두었다가 다음에 다시 보낸다
+const VER="v26",QK="tal_lag_queue",queue=v=>{try{if(v)localStorage.setItem(QK,JSON.stringify(v));return JSON.parse(localStorage.getItem(QK)||"[]")}catch{return v??[]}};
+const toRow=r=>({motion:"웹캠",fps:r.fps,late_ms:r.lag,e2e_ms:r.e2e,e2e_p95_ms:r.p95,camera_ms:r.cam,pose_ms:r.pose,pose_hz:r.hz,hand_pct:r.hand,hand_ms:r.handMs,err_cm:r.err,elbow_cm:r.elbow,knee_cm:r.knee,ankle_cm:r.ankle,shake_cm:r.shake,lbs_ms:r.lbs,pbd_ms:r.pbd,draw_ms:r.draw});
+async function flush(){let Q=queue(),bad=0;for(const d of Q.slice()){try{const r=await fetch("./lag",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});if(!r.ok&&r.status!==400){bad++;break}Q=Q.filter(q=>q.run!==d.run);queue(Q)}catch{bad++;break}}return!bad}
+async function keep(mode,rows){queue([...queue(),{run:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,mode,version:VER,top:dressOn?dressCut?`${dressOn}_${dressZ}`:"원피스":sel.t?`${sel.t}_${sel.ts}`:"",pants:dressOn?"":skirtOn?"치마":bareLegs?"":`${sel.p}_${sel.s}`,rows}]);const ok=await flush();say(ok?"측정 결과를 저장했습니다":"저장하지 못했습니다. studio.py를 껐다 켜 주세요. 결과는 브라우저에 보관했습니다");return ok}
+{try{const old=JSON.parse(localStorage.getItem("tal_latency_4")||"[]");if(old.length){queue([...queue(),...old.map((r,i)=>({run:`old-${Date.now()}-${i}`,mode:"webcam",version:VER,top:"",pants:"",rows:[toRow(r)]}))]);localStorage.removeItem("tal_latency_4")}}catch{}if(!EMBED&&queue().length)flush()}
+// 저장된 기록: 마지막 측정, 이 버전의 평균, 바로 앞 버전의 평균
+async function board(){const b=$("result");let D;try{const r=await fetch("./lag");if(!r.ok)throw 0;D=await r.json()}catch{say("기록을 읽지 못했습니다. studio.py를 껐다 켜 주세요");return}
+  const num=(x,d,u)=>x===null||x===undefined?"-":x.toFixed(d)+u,vers=m=>[...new Set(D.avg.filter(a=>a.mode===m).map(a=>a.version))],prev=m=>vers(m).filter(v=>v!==VER).at(-1),get=(m,v,k)=>D.avg.find(a=>a.mode===m&&a.version===v&&a.motion===k),table=(h,R)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${R.map(q=>`<tr>${q.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table>`;let h="";
+  if(D.last.webcam.length){const w=D.last.webcam[0],a=get("webcam",VER,"웹캠"),pv=prev("webcam"),o=pv&&get("webcam",pv,"웹캠");h+=`<strong>웹캠</strong>`+table(["","마지막",`${VER} 평균 (${a?.n??0}번)`,...(o?[`${pv} 평균 (${o.n}번)`]:[])],[["촬영 → 화면 표시","e2e_ms",0,"ms"],["카메라 도착","camera_ms",0,"ms"],["자세 인식","pose_ms",0,"ms"],["옷이 몸보다 늦은 시간","late_ms",0,"ms"],["화면 속도","fps",0,"fps"],["무릎에서 벗어난 거리","knee_cm",1,"cm"],["발목에서 벗어난 거리","ankle_cm",1,"cm"],["옷 떨림","shake_cm",2,"cm"]].map(([n,k,d,u])=>[n,num(w[k],d,u),num(a?.[k],d,u),...(o?[num(o[k],d,u)]:[])]))}
+  if(D.last.avatar.length){const pv=prev("avatar");h+=`<strong>아바타</strong> (${VER} 평균 ${get("avatar",VER,"서기")?.n??0}번)`+table(["","화면 속도","끊긴 장면","옷 계산","옷이 늦은 시간",...(pv?[`${pv} 옷이 늦은 시간`]:[])],D.last.avatar.map(({motion:k})=>{const a=get("avatar",VER,k),o=pv&&get("avatar",pv,k);return[k,num(a?.fps,0,"fps"),num(a?.broken_pct,0,"%"),num(a?.cloth_ms,0,"ms"),num(a?.late_ms,0,"ms"),...(pv?[num(o?.late_ms,0,"ms")]:[])]}))}
+  b.innerHTML=(h||"<p>아직 기록이 없습니다</p>")+`<button id="close">닫기</button>`;b.hidden=false;$("close").onclick=()=>b.hidden=true}
+const tag=(el,p,text)=>{if(!p||!text){el.hidden=true;return}const q=p.project(view);let x=(q.x+1)/2;if(document.body.classList.contains("mirror"))x=1-x;el.textContent=text;el.hidden=q.z>1||x<0||x>1||q.y<-1||q.y>1;const L=x*innerWidth+18,over=L+el.offsetWidth>innerWidth-8;el.style.transform=`translate(${over?x*innerWidth-18-el.offsetWidth:L}px,${(1-q.y)/2*innerHeight-16}px)`};
+function mushInit(up){const g=up.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,ix=g.index.array,arm=up.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name)),id=new Map(),map=new Uint32Array(P.count),rep=[];
+  for(let i=0;i<P.count;i++){const q=[P.getX(i),P.getY(i),P.getZ(i)].map(z=>Math.round(z*1e4)).join();if(!id.has(q)){id.set(q,rep.length);rep.push(i)}map[i]=id.get(q)}
+  const n=rep.length,nb=Array.from({length:n},()=>new Set());for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=map[ix[i+k]],b=map[ix[i+(k+1)%3]];if(a!==b){nb[a].add(b);nb[b].add(a)}}
+  let m=new Float32Array(n);rep.forEach((r0,i)=>{let w=0;for(let k=0;k<4;k++)if(arm[I.getComponent(r0,k)])w+=W.getComponent(r0,k);m[i]=w>.04&&w<.96?1:0});
+  for(let t=0;t<9;t++){const q=m.slice();for(let i=0;i<n;i++){let a=m[i],c=1;for(const j of nb[i]){a+=m[j];c++}q[i]=t<3?Math.max(m[i],...[...nb[i]].map(j=>m[j])):a/c}m=q}
+  const on=[],at=new Int32Array(n).fill(-1);for(let i=0;i<n;i++)if(m[i]>.02){at[i]=on.length;on.push(i)}const all=on.slice();for(const i of on)for(const j of nb[i])if(at[j]<0){at[j]=all.length;all.push(j)}
+  const K=on.length,N=all.length,off=[0],to=[];for(const i of on){for(const j of nb[i])to.push(at[j]);off.push(to.length)}
+  const Z={K,N,off:Uint32Array.from(off),to:Uint32Array.from(to),m:Float32Array.from(on,i=>m[i]),p:new Float32Array(N*3),i:new Uint16Array(N*4),w:new Float32Array(N*4),d:new Float32Array(K*3),a:new Float32Array(N*3),b:new Float32Array(N*3),s:new Float32Array(N*3)};
+  all.forEach((r0,k)=>{const v=rep[r0];for(let c=0;c<3;c++)Z.p[3*k+c]=P.getComponent(v,c);for(let c=0;c<4;c++){Z.i[4*k+c]=I.getComponent(v,c);Z.w[4*k+c]=W.getComponent(v,c)}});
+  Z.a.set(Z.p);relax(Z);for(let j=0;j<K*3;j++)Z.d[j]=Z.p[j]-Z.a[j];const T0=[];for(let i=0;i<P.count;i++){const k=at[map[i]];if(k>=0&&k<K)T0.push(i,k)}Z.t=Uint32Array.from(T0);
+  Z.fix=new T.BufferAttribute(new Float32Array(P.count*3),3);Z.fix.setUsage(T.DynamicDrawUsage);g.setAttribute("fix",Z.fix);return Z}
+function relax(Z){for(let t=0;t<14;t++){Z.b.set(Z.a);for(let i=0;i<Z.K;i++){let x=0,y=0,z=0;const e=Z.off[i+1],n=e-Z.off[i];for(let q=Z.off[i];q<e;q++){const j=3*Z.to[q];x+=Z.b[j];y+=Z.b[j+1];z+=Z.b[j+2]}const f=.6*Z.m[i],j=3*i;Z.a[j]+=(x/n-Z.b[j])*f;Z.a[j+1]+=(y/n-Z.b[j+1])*f;Z.a[j+2]+=(z/n-Z.b[j+2])*f}}}
+function mush(){const Z=A.mush;if(!Z||!A.upper.visible)return;const S=A.upper.skeleton;S.update();const M=S.boneMatrices,{p,i:I,w:W,a,s,d}=Z,R3=new Float32Array(Z.K*3);
+  for(let k=0;k<Z.N;k++){const j=3*k,x=p[j],y=p[j+1],z=p[j+2],q=k<Z.K,u=q?d[j]:0,v=q?d[j+1]:0,t=q?d[j+2]:0;let X=0,Y=0,Q=0,U=0,V1=0,O=0;for(let c=0;c<4;c++){const w=W[4*k+c];if(!w)continue;const o=I[4*k+c]*16;X+=w*(M[o]*x+M[o+4]*y+M[o+8]*z+M[o+12]);Y+=w*(M[o+1]*x+M[o+5]*y+M[o+9]*z+M[o+13]);Q+=w*(M[o+2]*x+M[o+6]*y+M[o+10]*z+M[o+14]);if(q){U+=w*(M[o]*u+M[o+4]*v+M[o+8]*t);V1+=w*(M[o+1]*u+M[o+5]*v+M[o+9]*t);O+=w*(M[o+2]*u+M[o+6]*v+M[o+10]*t)}}
+    a[j]=s[j]=X;a[j+1]=s[j+1]=Y;a[j+2]=s[j+2]=Q;if(q){R3[j]=U;R3[j+1]=V1;R3[j+2]=O}}
+  relax(Z);const F=Z.fix.array;for(let n=0;n<Z.t.length;n+=2){const i=3*Z.t[n],j=3*Z.t[n+1];for(let c=0;c<3;c++)F[i+c]=a[j+c]+R3[j+c]-s[j+c]}Z.fix.needsUpdate=true}
+// ---------- 상의 천 계산: 뼈대를 따라간 옷 위에서 밑단과 소매가 흔들리고, 앉으면 밑단이 허벅지 위에 얹힌다 ----------
+function swayInit(up,body,limbs,pants,fab){const g=up.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,ix=g.index.array,key=new Map(),map=new Uint32Array(P.count),rep=[];
+  for(let i=0;i<P.count;i++){const q=[P.getX(i),P.getY(i),P.getZ(i)].map(z=>Math.round(z*1e4)).join();if(!key.has(q)){key.set(q,rep.length);rep.push(i)}map[i]=key.get(q)}
+  const n=rep.length,E=new Map();for(let i=0;i<ix.length;i+=3)for(let k=0;k<3;k++){const a=map[ix[i+k]],b=map[ix[i+(k+1)%3]];if(a!==b){const q=a<b?a*1e5+b:b*1e5+a;E.set(q,(E.get(q)||0)+1)}}
+  const aw=g.attributes.armw.array,p=new Float32Array(n*3),si=new Uint16Array(n*4),sw=new Float32Array(n*4),free=new Float32Array(n),arm=new Int8Array(n);
+  rep.forEach((r0,k)=>{for(let c=0;c<3;c++)p[3*k+c]=P.getComponent(r0,c);for(let c=0;c<4;c++){si[4*k+c]=I.getComponent(r0,c);sw[4*k+c]=W.getComponent(r0,c)}});
+  // 밑단 높이: 몸통에 속한 열린 가장자리 가운데 가장 낮은 고리
+  const rim=new Set();for(const[q,c]of E)if(c===1){rim.add(Math.floor(q/1e5));rim.add(q%1e5)}let lo=9;for(const k of rim)if(aw[rep[k]]<.4)lo=Math.min(lo,p[3*k+1]);let hem=0,hn=0;for(const k of rim)if(aw[rep[k]]<.4&&p[3*k+1]<lo+.08){hem+=p[3*k+1];hn++}hem/=hn||1;
+  let neckAt=[1.3,.1],neckD=null,hemD=null;const chest=limbs[4].home.y-.16,d=V(),ss=T.MathUtils.smoothstep;
+  for(let k=0;k<n;k++){const w=aw[rep[k]],x=p[3*k],a=x>0?[4,6]:[5,7],A1=limbs[a[0]],A2=limbs[a[1]];d.set(x,p[3*k+1],p[3*k+2]);const t2=d.clone().sub(A2.home).dot(A2.rest),t1=d.clone().sub(A1.home).dot(A1.rest),t=(t2>0?A1.len+t2:t1)/(A1.len+A2.len);
+    arm[k]=w>.5?(x>0?1:2):0;free[k]=ss(w,.35,.75)*ss(t,.3,1)*.95+(1-ss(w,.1,.4))*ss(chest-p[3*k+1],0,Math.max(.1,chest-hem))*.95}
+  const list=[];for(const q of E.keys()){const a=Math.floor(q/1e5),b=q%1e5;if(free[a]>.01||free[b]>.01)list.push([a,b])}
+  const edge=new Uint32Array(list.length*2),len=new Float32Array(list.length),ea=new Uint8Array(list.length);list.forEach(([a,b],i)=>{edge[2*i]=a;edge[2*i+1]=b;len[i]=Math.hypot(p[3*a]-p[3*b],p[3*a+1]-p[3*b+1],p[3*a+2]-p[3*b+2]);ea[i]=arm[a]&&arm[b]?arm[a]:0});
+  // 가장 가까운 몸 표면
+  const B=body.geometry.attributes.position,Q=body.geometry.attributes.normal,bi=body.geometry.attributes.skinIndex,bw=body.geometry.attributes.skinWeight,isArm=body.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name)),grid=new Map(),c=.05,K=(x,y,z)=>Math.floor(x/c)+","+Math.floor(y/c)+","+Math.floor(z/c),ba=new Uint8Array(B.count),hand=new Uint8Array(B.count),isHand=body.skeleton.bones.map(b=>/wrist|finger|metacarpal/.test(b.name));
+  for(let i=0;i<B.count;i++){let w=0;for(let k=0;k<4;k++)if(isArm[bi.getComponent(i,k)])w+=bw.getComponent(i,k);ba[i]=w>.5?1:0;for(let k=0;k<4;k++)if(isHand[bi.getComponent(i,k)]&&bw.getComponent(i,k)>.3)hand[i]=1;const k=K(B.getX(i),B.getY(i),B.getZ(i));grid.has(k)?grid.get(k).push(i):grid.set(k,[i])}
+  const wall={p:new Float32Array(n*3),n:new Float32Array(n*3),i:new Uint16Array(n*4),w:new Float32Array(n*4),gap:new Float32Array(n).fill(-1)},away=new Float32Array(n).fill(.14);
+  for(let k=0;k<n;k++){if(free[k]<.01){away[k]=0;continue}const x=p[3*k],y=p[3*k+1],z=p[3*k+2];let best=.0196,j=-1;for(let a=-3;a<4;a++)for(let b=-3;b<4;b++)for(let e=-3;e<4;e++)for(const i of grid.get(K(x+a*c,y+b*c,z+e*c))||[]){if(ba[i]!==(arm[k]?1:0)||hand[i])continue;const d2=(B.getX(i)-x)**2+(B.getY(i)-y)**2+(B.getZ(i)-z)**2;if(d2<best){best=d2;j=i}}
+    if(j<0)continue;for(let m=0;m<3;m++){wall.p[3*k+m]=B.getComponent(j,m);wall.n[3*k+m]=Q.getComponent(j,m)}for(let m=0;m<4;m++){wall.i[4*k+m]=bi.getComponent(j,m);wall.w[4*k+m]=bw.getComponent(j,m)}
+    away[k]=Math.sqrt(best);wall.gap[k]=Math.min(.006,(x-wall.p[3*k])*wall.n[3*k]+(y-wall.p[3*k+1])*wall.n[3*k+1]+(z-wall.p[3*k+2])*wall.n[3*k+2])}
+  const thick=[0,1].map(q=>{const l=limbs[q],R0=new Float32Array(9),U=pants.geometry.attributes.position,d=V();for(let i=0;i<U.count;i++){if(U.getX(i)*(q?-1:1)<=.005)continue;d.set(U.getX(i),U.getY(i),U.getZ(i)).sub(l.home);const t=d.dot(l.rest)/l.len;if(t<-.06||t>1.06||d.z<0)continue;const m=Math.sqrt(Math.max(0,d.lengthSq()-(t*l.len)**2)),k=Math.max(0,Math.min(8,Math.round(t*8)));R0[k]=Math.max(R0[k],m)}for(let k=0;k<9;k++)if(!R0[k])R0[k]=R0[k-1]||.09;return R0.map((r0,k)=>(R0[Math.max(0,k-1)]+2*r0+R0[Math.min(8,k+1)])/4+.007)});
+  {const D=new Float32Array(n).fill(9),nb=Array.from({length:n},()=>[]);for(const q of E.keys()){const a=Math.floor(q/1e5),b=q%1e5,l=Math.hypot(p[3*a]-p[3*b],p[3*a+1]-p[3*b+1],p[3*a+2]-p[3*b+2])*100;nb[a].push([b,l]);nb[b].push([a,l])}
+    let hi=-9;for(let k=0;k<n;k++)hi=Math.max(hi,p[3*k+1]);const ring=[...rim].filter(k=>aw[rep[k]]<.6&&p[3*k+1]>hi-.16&&Math.abs(p[3*k])<.16);let cz=0;for(const k of ring){D[k]=0;cz+=p[3*k+2]/ring.length}
+    {let a=9,z=0;for(const k of ring)if(p[3*k+2]>cz&&p[3*k+1]<a){a=p[3*k+1];z=p[3*k+2]}neckAt=[a,z]}
+    let go=ring;while(go.length){const nx=[];for(const a of go)for(const[b,l]of nb[a])if(D[a]+l<D[b]&&D[a]+l<8){D[b]=D[a]+l;nx.push(b)}go=nx}
+    const nk=new Float32Array(P.count*2);for(let i=0;i<P.count;i++){const k=map[i];nk[2*i]=D[k];neckD=D;nk[2*i+1]=Math.atan2(p[3*k],p[3*k+2]-cz)*9}g.setAttribute("nk",new T.BufferAttribute(nk,2));
+    {const H=new Float32Array(n).fill(9),on=new Set(ring);let go=[...rim].filter(k=>!on.has(k));for(const k of go)H[k]=0;while(go.length){const nx=[];for(const a of go)for(const[b,l]of nb[a])if(H[a]+l<H[b]&&H[a]+l<18){H[b]=H[a]+l;nx.push(b)}go=nx}hemD=H;const hk=new Float32Array(P.count);for(let i=0;i<P.count;i++)hk[i]=H[map[i]];g.setAttribute("hk",new T.BufferAttribute(hk,1))}
+    const im=up.material.map.image,uv=g.attributes.uv,hr=new Float32Array(P.count*2);for(let i=0;i<P.count;i++){hr[2*i]=uv.getX(i)*im.width/14;hr[2*i+1]=uv.getY(i)*im.height/14}g.setAttribute("hair",new T.BufferAttribute(hr,2))}
+  const wn=new T.BufferAttribute(new Float32Array(P.count*3),3);wn.setUsage(T.DynamicDrawUsage);g.setAttribute("wn",wn);const f=()=>new Float32Array(n*3);
+  const loose=looseOf(n,away,edge),H=hinges(ix,map,p,free),mass=massOf(n,ix,map,p,fab.gsm),im=new Float32Array(n);for(let k=0;k<n;k++){loose[k]*=free[k];im[k]=free[k]/mass[k]}
+  const pit=Math.max(.10,Math.min(.24,(()=>{let a=9;for(let k=0;k<n;k++)if(arm[k]&&Math.abs(p[3*k])<limbs[4].home.x+.03)a=Math.min(a,p[3*k+1]);return limbs[4].home.y-a})()));return{neckD,hemD,pit,pitY:limbs[4].home.y-pit,neckY:neckAt[0],neckZ:neckAt[1],loose,H,mass,im,lam:new Float32Array(len.length),n,rep,map,p,si,sw,free,arm,edge,len,ea,wall,hem,wn,ix,thick,skin:f(),tgt:f(),x:f(),v:f(),prev:f(),old:f(),nr:f(),fresh:true,iters:5,cost:0}}
+function sway(dt){const S=A.sway;UI.und.value.fill(99);if(!S||!A.upper?.visible)UI.cuffT.value.set(-9,-9);UI.size.value=A.scale;UI.under.value=S&&A.upper.visible&&UI.tuck.value<0?S.hem+.035+.1*Math.max(0,(S.lap||0)-.5)*2+LIFT.value.y/A.scale+(S.rise||0):99;UI.bare.value=S&&A.upper.visible?S.hem+(S.rise||0)+.01:-9;if(!S||!A.upper.visible){if(S)S.fresh=true;return}
+  const began=performance.now(),{n,rep,map,p,si,sw,free,edge,len,ea,skin,tgt,x,v,prev,old,nr,ix}=S,M=A.upper.skeleton.boneMatrices,F=A.mush.fix.array,sc=A.scale,fab=A.topFab;
+  for(let k=0;k<n;k++){const j=3*k,a=p[j],b=p[j+1],c=p[j+2];let X=0,Y=0,Z=0;for(let m=0;m<4;m++){const w=sw[4*k+m];if(!w)continue;const o=si[4*k+m]*16;X+=w*(M[o]*a+M[o+4]*b+M[o+8]*c+M[o+12]);Y+=w*(M[o+1]*a+M[o+5]*b+M[o+9]*c+M[o+13]);Z+=w*(M[o+2]*a+M[o+6]*b+M[o+10]*c+M[o+14])}
+    skin[j]=X;skin[j+1]=Y;skin[j+2]=Z;const i=3*rep[k],q=S.soft[k];tgt[j]=X+F[i]*q;tgt[j+1]=Y+F[i+1]*q;tgt[j+2]=Z+F[i+2]*q}
+  {const U=V(0,1,0).applyQuaternion(A.root.quaternion);S.ride??=[0,0];if(usePhys())S.ride=[0,0];else for(const q of[0,1]){const l=A.limbs[4+q],rest=l.rest.clone().applyQuaternion(A.root.quaternion);if(!l.cur)continue;const turn=new T.Quaternion().setFromUnitVectors(rest,l.cur),pit=V((q?-1:1)*.015,-S.pit,0).applyQuaternion(A.root.quaternion),up=pit.clone().applyQuaternion(turn).sub(pit).dot(U)*sc,want=Math.max(0,up-.02*sc)*(.62-.22*Math.min(1,fab.stretch/.4));S.ride[q]+=(Math.min(want,.17*sc)-S.ride[q])*Math.min(1,dt*(want>S.ride[q]?18:7))}
+    const[a,b]=S.ride;S.rise=Math.min(a,b)*.75/sc;if(a+b>.002){const mid=Math.min(a,b)*.8+Math.max(a,b)*.12;for(let k=0;k<n;k++){if(S.arm[k])continue;const j=3*k,y=p[j+1],xx=p[j],t=T.MathUtils.smoothstep(S.pitY-y,-.04,.10);if(!t)continue;const e=Math.min(1,Math.abs(xx)/.17),side=xx>0?a:b,h=(mid*(1-e*e)+side*e*e)*t;tgt[j]+=U.x*h;tgt[j+1]+=U.y*h;tgt[j+2]+=U.z*h}}}
+  S.lap=0;const lapOn=(y,lay)=>{for(let q=0;q<2;q++){const l=A.limbs[q],up=Math.max(0,1+l.cur.dot(V(0,1,0).applyQuaternion(A.root.quaternion)));if(up<.08)continue;const s0=Math.min(1,(up-.08)/.4);S.lap=Math.max(S.lap,s0);const a=l.bone.getWorldPosition(V()),H=l.cur.clone(),L=l.len*sc*l.s;
+      for(let i=0;i<n;i++){if(S.arm[i]||free[i]<.05)continue;const j=3*i,px=y[j]-a.x,py=y[j+1]-a.y,pz=y[j+2]-a.z,al=px*H.x+py*H.y+pz*H.z,t=al/L;if(t<-.2||t>1)continue;const qx=px-H.x*al,qy=py-H.y*al,qz=pz-H.z*al,m=len3(qx,qy,qz),ti=Math.max(0,Math.min(7.999,t*8)),t0=Math.floor(ti),R0=(S.thick[q][t0]*(1-ti+t0)+S.thick[q][t0+1]*(ti-t0))*sc*s0*Math.min(1,(t+.2)/.2);if(m>=R0||m<1e-6)continue;const gap=R0-m,k=gap/m,f=lay?gap*Math.max(0,Math.min(1,(t+.2)/.2)):0;y[j]+=qx*k+H.x*f;y[j+1]+=qy*k+H.y*f;y[j+2]+=qz*k+H.z*f}}};
+  // 옮긴 양을 이웃끼리 고르게: 점 하나씩 튀어 너덜거리지 않게 한다
+  const even=(y,base,m,all)=>{const e_=S.e_||(S.e_=new Float32Array(n*3)),c_=S.c_||(S.c_=new Float32Array(n));for(let t=0;t<m;t++){e_.fill(0);c_.fill(0);for(let e=0;e<len.length;e++){const a=edge[2*e],b=edge[2*e+1],i=3*a,j=3*b;c_[a]++;c_[b]++;for(let c=0;c<3;c++){e_[i+c]+=y[j+c]-base[j+c];e_[j+c]+=y[i+c]-base[i+c]}}for(let i=0;i<n;i++){if(!c_[i]||free[i]<.01)continue;const k=.6*Math.min(1,free[i]*3);for(let c=0;c<3;c++){const j=3*i+c;y[j]+=(e_[j]/c_[i]-(y[j]-base[j]))*k}}}};
+  if(!usePhys())lapOn(tgt,true);if(S.lap>0)even(tgt,skin,6);
+  let jump=0;for(let i=0;i<n;i+=40)jump=Math.max(jump,Math.abs(tgt[3*i]-old[3*i])+Math.abs(tgt[3*i+1]-old[3*i+1]));
+  const real=usePhys()&&swayOn;if(real){physTop(S);v.fill(0);S.fresh=false;S.wasReal=true;const U=V(0,1,0).applyQuaternion(A.root.quaternion);let up=0,m=0;for(let i=0;i<n;i+=5)if(!S.arm[i]&&p[3*i+1]<S.hem+.05){up+=(x[3*i]-tgt[3*i])*U.x+(x[3*i+1]-tgt[3*i+1])*U.y+(x[3*i+2]-tgt[3*i+2])*U.z;m++}up/=m*sc;for(const q of[1,2]){const l=A.limbs[q===1?6:7],o=l.bone.getWorldPosition(V()),e=V();let t=0,m=0;for(let k=0;k<n;k++)if(S.arm[k]===q&&S.hemD[k]===0){const a=x[3*k]-o.x,b=x[3*k+1]-o.y,c=x[3*k+2]-o.z;t+=a*l.cur.x+b*l.cur.y+c*l.cur.z;e.x+=a;e.y+=b;e.z+=c;m++}/* 소매 끝이 손목을 감싸고 있을 때만 그 안의 손목을 숨긴다. 옆으로 당겨 벗어나면 손목이 잘려 보인다 */const away=m?e.divideScalar(m).addScaledVector(l.cur,-t/m).length()/sc:9,v=m&&away<.022?t/m/sc-l.len*l.s-.004:-9;(S.away_??=[])[q]=away;if(q===1)UI.cuffT.value.x=v;else UI.cuffT.value.y=v}S.up=S.up===undefined?up:S.up+(up-S.up)*.3;UI.under.value=99;{/* 상의 밑단에 가린 바지만 안 그린다. 밑단 높이는 앞·뒤·옆이 달라서 둘레 16방향마다 따로 잰다. 한 높이로 자르면 들린 쪽에서 바지가 잘려 보인다 */const D=UI.und.value,more=.05+(grip?.hand?9:0)+LIFT.value.y/sc+(A.limbs[0].cur&&Math.max(-A.limbs[0].cur.dot(U),-9)<.5?9:0),hi=new Float32Array(16).fill(-9);for(const k of S.rim??=Array.from({length:n},(_,k)=>k).filter(k=>S.hemD[k]===0&&!S.arm[k])){const a=((Math.atan2(p[3*k],p[3*k+2])*2.546479+16)%16)|0,y=p[3*k+1]+((x[3*k]-tgt[3*k])*U.x+(x[3*k+1]-tgt[3*k+1])*U.y+(x[3*k+2]-tgt[3*k+2])*U.z)/sc;for(const q of[a,(a+1)%16])hi[q]=Math.max(hi[q],y)}for(let q=0;q<16;q++)D[q]=hi[q]>-8?hi[q]+more:99}UI.bare.value=S.neckY-.02}
+  else if(S.fresh||!swayOn||S.wasReal||jump>.5*sc){x.set(tgt);v.fill(0);S.fresh=false;S.wasReal=false;if(A.phys)A.phys.fresh=true}
+  else{const h=Math.min(Math.max(dt,.002),.033),loose=S.loose,damp=Math.pow(fab.damp,h*60),far=fab.slack*sc,st=[1,A.limbs[6].s,A.limbs[7].s],still=.45;
+    let sp=0;for(let i=0;i<n;i+=9)sp+=Math.abs(tgt[3*i]-old[3*i])+Math.abs(tgt[3*i+1]-old[3*i+1])+Math.abs(tgt[3*i+2]-old[3*i+2]);const go=stir(S,sp/(n/9)/h/sc,h);
+    // 붙은 곳(loose 0)은 몸과 똑같이 움직이고, 뜬 곳만 조금 늦게 따라온다
+    for(let i=0;i<n;i++){const k=1-.25*loose[i];for(let j=3*i;j<3*i+3;j++)x[j]+=(tgt[j]-old[j])*k}prev.set(x);
+    for(let i=0;i<n;i++){const q=loose[i],j=3*i;if(q<.02){x[j]=tgt[j];x[j+1]=tgt[j+1];x[j+2]=tgt[j+2];continue}const fo=fab.follow+(still-fab.follow)*(1-go),k=1-Math.pow((1-fo)*q,h*60);for(let c=0;c<3;c++){x[j+c]+=v[j+c]*damp*h*q-(c===1?fab.g*sc*h*h*q:0);x[j+c]+=(tgt[j+c]-x[j+c])*k}}
+    S.lam.fill(0);S.H.lam.fill(0);const pull=1/(fab.k*h*h),push=pull*60,fold=1/(h*h*(4+240*fab.bend*fab.bend));
+    for(let t=0;t<S.iters;t++){xpbd(x,S.im,edge,len,S.lam,pull,push,sc,st,ea);if(!t)xpbd(x,S.im,S.H.o,S.H.l,S.H.lam,fold*8,fold,sc)}
+    for(let i=0;i<n;i++){const j=3*i,m=far*loose[i]+.003*sc,dx=x[j]-tgt[j],dy=x[j+1]-tgt[j+1],dz=x[j+2]-tgt[j+2],d=len3(dx,dy,dz);if(d>m){const k=m/d;x[j]=tgt[j]+dx*k;x[j+1]=tgt[j+1]+dy*k;x[j+2]=tgt[j+2]+dz*k}}
+    pushOut(S,x);if(S.lap>0)lapOn(x,false);even(x,skin,2);for(let j=0;j<x.length;j++)v[j]=Math.max(-5,Math.min(5,(x[j]-prev[j])/h))}
+  old.set(tgt);if(!real)tugged(x,true);nr.fill(0);for(let i=0;i<ix.length;i+=3){const a=map[ix[i]]*3,b=map[ix[i+1]]*3,c=map[ix[i+2]]*3,ux=x[b]-x[a],uy=x[b+1]-x[a+1],uz=x[b+2]-x[a+2],wx=x[c]-x[a],wy=x[c+1]-x[a+1],wz=x[c+2]-x[a+2],X=uy*wz-uz*wy,Y=uz*wx-ux*wz,Z=ux*wy-uy*wx;nr[a]+=X;nr[a+1]+=Y;nr[a+2]+=Z;nr[b]+=X;nr[b+1]+=Y;nr[b+2]+=Z;nr[c]+=X;nr[c+1]+=Y;nr[c+2]+=Z}
+  const N=S.wn.array;for(let i=0;i<map.length;i++){const k=3*map[i],j=3*i,m=len3(nr[k],nr[k+1],nr[k+2])||1;F[j]=x[k]-skin[k];F[j+1]=x[k+1]-skin[k+1];F[j+2]=x[k+2]-skin[k+2];N[j]=nr[k]/m;N[j+1]=nr[k+1]/m;N[j+2]=nr[k+2]/m}
+  if(!real)untug(x,true);A.mush.fix.needsUpdate=S.wn.needsUpdate=true;S.cost+=(performance.now()-began-S.cost)*.05;if(S.cost>6&&S.iters>2){S.iters--;S.cost=5}else if(S.cost<3&&S.iters<6){S.iters++;S.cost=4}}
+// ---------- 물리 엔진(engine/cloth.c): 상의를 뼈대에 묶지 않고 중력과 몸의 접촉만으로 입고 있게 한다 ----------
+let live=false,moved=false,bareLegs=false,skirtOn=new URLSearchParams(location.search).has("skirt"),dressOn=(q=>q.has("dress")&&(q.get("dress")||true))(new URLSearchParams(location.search)),dressZ=new URLSearchParams(location.search).get("size"),dressCut=null,realPhys=true,PW=null,seq=0;
+// 옷마다 일꾼(스레드)을 따로 둔다. 상의와 바지는 서로 부딪히지 않으므로 동시에 풀 수 있다. 밖에서는 일꾼 하나처럼 보인다
+const engine1=()=>new Promise(ok=>{const w=new Worker("./physics.worker.js?v=31",{type:"module"});w.onmessage=e=>{if(e.data.ready){w.onmessage=null;ok(w)}};w.onerror=()=>ok(null)});
+async function engine(){const first=await engine1();if(!first)return null;let W=[first],own=[0],wait=new Map(),dead=false;const me={onmessage:null,terminate(){dead=true;for(const w of W)w.terminate()},
+  async start(m){for(let i=1;i<m.cloth.length;i++){const w=await engine1();if(dead){w?.terminate();return}if(w)W.push(w)}own=m.cloth.map((_,i)=>i%W.length);W.forEach((w,k)=>{w.onmessage=e=>{const q=wait.get(e.data.seq)??{x:[],ms:0,fixed:0,n:0};let c=0;own.forEach((o,i)=>{if(o===k)q.x[i]=e.data.x[c++]});q.ms=Math.max(q.ms,e.data.ms);q.fixed+=e.data.fixed||0;if(++q.n<W.length){wait.set(e.data.seq,q);return}wait.delete(e.data.seq);me.onmessage?.({data:{x:q.x,ms:q.ms,fixed:q.fixed,seq:e.data.seq}})};w.postMessage({init:m.init,M:m.M,cloth:m.cloth.filter((_,i)=>own[i]===k)})})},
+  postMessage(m){const at=own.map((o,i)=>own.slice(0,i).filter(q=>q===o).length),list=(L,k)=>L?.filter(([i])=>own[i]===k).map(([i,...r])=>[at[i],...r]),obj=(L,k)=>L?.filter(o=>own[o.i]===k).map(o=>({...o,i:at[o.i]}));W.forEach((w,k)=>{const q={M:m.M,dt:m.dt,seq:m.seq};for(const n of["reset","guide","pin"])if(m[n])q[n]=list(m[n],k);if(m.leash&&own[m.leash[0]]===k)q.leash=[at[m.leash[0]],m.leash[1]];for(const n of["hold","arms"])if(m[n])q[n]=obj(m[n],k);if(m.back&&own[m.back.i]===k)q.back={...m.back,i:at[m.back.i]};if(m.wind)q.wind=m.wind;w.postMessage(q)})}};return me}
+// 몸에서 바지까지의 거리: 상의는 피부가 아니라 바지 위에 얹힌다
+function underwear(rest,pants){const Q=pants.geometry.attributes.position,N=A.body.geometry.attributes.normal,c=.04,g=new Map(),K=(x,y,z)=>Math.floor(x/c)+","+Math.floor(y/c)+","+Math.floor(z/c),n=rest.length/3,ex=new Float32Array(n),hipY=A.limbs[0].home.y;for(let i=0;i<Q.count;i++){const k=K(Q.getX(i),Q.getY(i),Q.getZ(i));g.has(k)?g.get(k).push(i):g.set(k,[i])}
+  for(let i=0;i<n;i++){const x=rest[3*i],y=rest[3*i+1],z=rest[3*i+2];if(y<hipY-.25||y>hipY+.25)continue;let m=0;for(let a=-2;a<3;a++)for(let b=-1;b<2;b++)for(let e=-2;e<3;e++)for(const q of g.get(K(x+a*c,y+b*c,z+e*c))||[]){const dx=Q.getX(q)-x,dy=Q.getY(q)-y,dz=Q.getZ(q)-z,t=dx*N.getX(i)+dy*N.getY(i)+dz*N.getZ(i),d=dx*dx+dy*dy+dz*dz-t*t;if(t>0&&d<.0004)m=Math.max(m,t)}ex[i]=Math.min(.055,m?m+.007:.006)}return ex}
+function bodyData(){const g=A.body.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,n=P.count,bi=new Uint16Array(n*4),bw=new Float32Array(n*4),off=new Float32Array(n),lab=new Uint8Array(n),armB=A.body.skeleton.bones.map(b=>/upperarm|lowerarm|wrist|finger|metacarpal/.test(b.name)),thin=A.body.skeleton.bones.map(b=>/toe/.test(b.name)?2:/eye|tongue|jaw/.test(b.name)?1:0),NY=g.attributes.normal,toe=new Float32Array(n);for(let i=0;i<n;i++){let w=0,tw=0;for(let k=0;k<4;k++){bi[4*i+k]=I.getComponent(i,k);bw[4*i+k]=W.getComponent(i,k);if(thin[bi[4*i+k]])w+=bw[4*i+k];if(thin[bi[4*i+k]]===2)tw+=bw[4*i+k]}/* 발가락은 윗면만 충돌시키고 8mm 띄운다: 사이사이에 천이 끼지 않고 밑단이 얹힌다 */off[i]=w>.35?-1:0;if(tw>.35&&NY.getY(i)>.3){off[i]=0;toe[i]=.008}let a=0;for(let k=0;k<4;k++)if(armB[bi[4*i+k]])a+=bw[4*i+k];const sd=P.getX(i)>0?2:4;lab[i]=a>.85?sd:a>.12?1|sd:1}return{toe,lab,rest:Float32Array.from(P.array),bi,bw,off,ix:Uint32Array.from((A.body.userData.full??g.index).array),bones:A.body.skeleton.bones.length}}
+const boneM=()=>{A.body.skeleton.update();const M=A.body.skeleton.boneMatrices.slice(0,A.body.skeleton.bones.length*16),k=1/A.scale;if(k!==1)for(let i=0;i<M.length;i++)if((i&3)!==3)M[i]*=k;return M};
+async function buildWorld(){const S=A.sway,me=A;const w=await engine();if(!w||A!==me){w?.terminate();return}PW?.terminate();PW=w;const body=bodyData(),list=[],no={top:-1,skirt:-1,pants:-1},K=A.skirt;
+  if(S){const tri=new Uint32Array(S.ix.length);for(let i=0;i<tri.length;i++)tri[i]=S.map[S.ix[i]];const aw=A.upper.geometry.attributes.armw.array,mask=new Uint8Array(S.n),leash=new Float32Array(S.n);for(let k=0;k<S.n;k++){const w=aw[S.rep[k]],sd=S.p[3*k]>0?2:4;mask[k]=w>.85?sd:w>.12?1|sd:1;const sy=A.limbs[4].home.y,up=T.MathUtils.smoothstep(S.p[3*k+1],sy-.09,sy-.01),far=w>.5?(arOn?.035:.055):arOn?.075:.20;leash[k]=far+(.014-far)*up*(1-T.MathUtils.smoothstep(w,.6,1))}S.leash=leash;no.top=list.push({mask,leash,rib:Uint8Array.from({length:S.n},(_,k)=>S.neckD[k]<2.3||S.hemD[k]<5.6?1:0),at:S.p.slice(),rest:S.p,tri,gsm:A.topFab.gsm,f:{...A.topFab,stretch:A.topFab.stretch*100},thick:.0035,damp:(5+4*(1-A.topFab.damp)/.2)*(arOn?1.4:1),drag:.6,extra:K||bareLegs?null:underwear(body.rest,A.pants),S:14})-1}
+  if(!K&&!bareLegs){const n=A.rep.length,G=A.pants.geometry.attributes.position,at=new Float32Array(n*3),t2=new Uint32Array(A.cloth.geometry.index.count),held=new Uint8Array(n),leash=new Float32Array(n);let hi=-9;A.rep.forEach((q,k)=>{at[3*k]=G.getX(q);at[3*k+1]=G.getY(q);at[3*k+2]=G.getZ(q);hi=Math.max(hi,at[3*k+1])});for(let i=0;i<t2.length;i++)t2[i]=A.map[A.cloth.geometry.index.array[i]];
+    for(let k=0;k<n;k++){held[k]=at[3*k+1]>hi-.022?1:0;leash[k]=arOn?.035:.075}A.pRest=at;A.waistY=hi;A.pTri=t2;const mk=new Uint8Array(n).fill(1);no.pants=list.push({at,rest:at,tri:t2,gsm:A.fab.gsm,f:{...A.fab,stretch:A.fab.stretch*100},thick:.0025,damp:arOn?11:8,drag:.6,self:0,held,mask:mk,leash,extra:body.toe,S:10})-1}
+  if(K){K.bd=body;pinWaist(K,body.rest,body);const held=new Uint8Array(K.n);for(const i of K.waist)held[i]=1;no.skirt=list.push({at:K.rest.slice(),rest:K.rest,tri:K.tri,gsm:K.gsm,f:K.f,cut:K.cut??null,thick:K.thick??.006,self:0,leash:K.leash??null,mask:new Uint8Array(K.n).fill(1),drag:K.drag??1.15,damp:K.damp??.9,held,rib:K.rib??null,S:10})-1}
+  await w.start({init:body,cloth:list,M:boneM()});if(A!==me){w.terminate();return}const T_=A.phys={...no,fresh:true,busy:false,x:null,ms:0,due:0,w};w.onmessage=e=>{T_.busy=false;T_.x=e.data.x;T_.ms+=(e.data.ms-T_.ms)*.1;T_.done=e.data.seq;T_.fixed=(T_.fixed||0)+(e.data.fixed||0)}}
+const usePhys=()=>realPhys&&A?.phys?.top>=0&&A.upper.visible;
+function physTop(S){const P=A.phys,sc=A.scale;if(!(P.x&&P.done>=P.from)){S.x.set(S.tgt);return}const X=P.x[P.top],h=P.log?.find(q=>q.seq===P.done),x=S.x,t=S.tgt;{let d=0,m=0,g=0;for(let i=0;i<S.n;i+=23){if(S.arm[i])continue;d+=Math.hypot(X[3*i]*sc-t[3*i],X[3*i+1]*sc-t[3*i+1],X[3*i+2]*sc-t[3*i+2]);m++;if(h)g+=Math.hypot(t[3*i]/sc-h.t[3*i]/h.sc,t[3*i+1]/sc-h.t[3*i+1]/h.sc)}let out=0;for(const q of[1,2]){let a=0,b=0,c=0,n=0;for(let i=0;i<S.n;i+=7)if(S.arm[i]===q){a+=X[3*i]*sc-(h?h.t[3*i]*sc/h.sc:t[3*i]);b+=X[3*i+1]*sc-(h?h.t[3*i+1]*sc/h.sc:t[3*i+1]);c+=X[3*i+2]*sc-(h?h.t[3*i+2]*sc/h.sc:t[3*i+2]);n++}out=Math.max(out,Math.hypot(a,b,c)/n/sc)}P.out=out>.05?(P.out||0)+1:0;if(P.out>45||!grip&&(d/m>.16*sc||g/m>.35)||!(d<1e9)){P.fresh=true;P.out=0;x.set(t);return}}for(let i=0;i<S.n*3;i+=97)if(!Number.isFinite(X[i])){P.fresh=true;x.set(t);return}
+  if(!h||!lateOn){for(let j=0;j<x.length;j++)x[j]=X[j]*sc;return}const o=h.t,ks=sc/h.sc;for(let j=0;j<x.length;j++)x[j]=X[j]*sc+(t[j]-o[j]*ks)}
+let lateOn=true;
+// 허리 고리의 점마다 가장 가까운 몸 표면 점을 기억했다가 그 점과 함께 움직인다
+function pinWaist(K,rest,bd){K.pins=(K.guide??K.waist).map(i=>{const x=K.rest[3*i],y=K.rest[3*i+1],z=K.rest[3*i+2];let b=9,j=0;for(let q=0;q<bd.off.length;q++){if(K.dress&&!(bd.lab[q]&1))continue;const d=(rest[3*q]-x)**2+(rest[3*q+1]-y)**2+(rest[3*q+2]-z)**2;if(d<b){b=d;j=q}}return[i,j,x-rest[3*j],y-rest[3*j+1],z-rest[3*j+2]]})}
+function waistNow(K,M){const o=K.pinAt??=new Float32Array(K.n*3),{bi,bw,rest}=K.bd;for(const[i,j,dx,dy,dz]of K.pins){const x=rest[3*j]+dx,y=rest[3*j+1]+dy,z=rest[3*j+2]+dz;let X=0,Y=0,Z=0;for(let k=0;k<4;k++){const w=bw[4*j+k];if(!w)continue;const m=16*bi[4*j+k];X+=w*(M[m]*x+M[m+4]*y+M[m+8]*z+M[m+12]);Y+=w*(M[m+1]*x+M[m+5]*y+M[m+9]*z+M[m+13]);Z+=w*(M[m+2]*x+M[m+6]*y+M[m+10]*z+M[m+14])}o[3*i]=X;o[3*i+1]=Y;o[3*i+2]=Z}
+  // 치마의 자유로운 부분: 두 다리를 부드럽게 섞어 따라간 자리를 알려 준다. 여기서 너무 멀어지면(뒤집혀 허리 위로 말려 올라가면) 그만큼만 되돌린다
+  if(K.loose){skirtWeights(K);for(const i of K.loose){const x=K.rest[3*i],y=K.rest[3*i+1],z=K.rest[3*i+2];let X=0,Y=0,Z=0;for(let k=6*i;k<6*i+6;k++){const w=K.sw[k];if(!w)continue;const m=K.sb[k];X+=w*(M[m]*x+M[m+4]*y+M[m+8]*z+M[m+12]);Y+=w*(M[m+1]*x+M[m+5]*y+M[m+9]*z+M[m+13]);Z+=w*(M[m+2]*x+M[m+6]*y+M[m+10]*z+M[m+14])}o[3*i]=X;o[3*i+1]=Y;o[3*i+2]=Z}}
+  return o}
+// 계산은 한 장면 전의 몸으로 한 것이다. 그 사이 몸이 움직인 만큼 치마도 옮겨 그린다(상의·바지와 같은 보정). 걸어 나올 때 몸이 앞판을 앞지르지 않는다
+function skirtWeights(K){if(K.near)return;const{bi,bw,rest,off}=K.bd,n=K.n;const lab=K.bd.lab,c=.06,g=new Map(),key=(a,b,e)=>a+","+b+","+e,F=v=>Math.floor(v/c);for(let q=0;q<off.length;q++){if(off[q]<0||!(lab[q]&1))continue;const k=key(F(rest[3*q]),F(rest[3*q+1]),F(rest[3*q+2]));g.has(k)?g.get(k).push(q):g.set(k,[q])}
+    K.near=new Int32Array(n);for(let i=0;i<n;i++){const X=K.rest[3*i],Y=K.rest[3*i+1],Z=K.rest[3*i+2];let b=9,j=-1;for(let R=1;j<0||R<=2;R++){if(R>9)break;for(let a=-R;a<=R;a++)for(let e=-R;e<=R;e++)for(let f=-R;f<=R;f++)for(const q of g.get(key(F(X)+a,F(Y)+e,F(Z)+f))||[]){const d=(rest[3*q]-X)**2+(rest[3*q+1]-Y)**2+(rest[3*q+2]-Z)**2;if(d<b){b=d;j=q}}}K.near[i]=Math.max(0,j)}
+    // 천의 점마다 어느 뼈를 얼마나 따라갈지를 이웃끼리 여러 번 섞는다. 치마 가운데는 두 다리를 반씩 따라가므로 경계가 접히지 않는다
+    const nb=Array.from({length:n},()=>new Set());for(let t=0;t<K.tri.length;t+=3)for(let a=0;a<3;a++)nb[K.tri[t+a]].add(K.tri[t+(a+1)%3]).add(K.tri[t+(a+2)%3]);const nl=nb.map(s=>[...s]),used=[...new Set(Array.from(K.near).flatMap(j=>[0,1,2,3].filter(k=>bw[4*j+k]>0).map(k=>bi[4*j+k])))],U=used.length,at=new Map(used.map((b,k)=>[b,k]));let A1=new Float32Array(n*U),B1=new Float32Array(n*U);for(let i=0;i<n;i++)for(let k=0;k<4;k++){const w=bw[4*K.near[i]+k];if(w>0)A1[i*U+at.get(bi[4*K.near[i]+k])]+=w}
+    for(let t=0;t<60;t++){for(let i=0;i<n;i++){const l=nl[i],f=.7/l.length;for(let u=0;u<U;u++){let q=0;for(const j of l)q+=A1[j*U+u];B1[i*U+u]=.3*A1[i*U+u]+f*q}}[A1,B1]=[B1,A1]}
+    K.sb=new Uint16Array(n*6);K.sw=new Float32Array(n*6);for(let i=0;i<n;i++){const o=Array.from({length:U},(_,u)=>u).sort((a,b)=>A1[i*U+b]-A1[i*U+a]).slice(0,6);let q=0;for(const u of o)q+=A1[i*U+u];o.forEach((u,k)=>{K.sb[6*i+k]=16*used[u];K.sw[6*i+k]=A1[i*U+u]/q})}}
+function carrySkirt(K,x,Mo){if(!Mo||!lateOn)return x;const n=K.n,M=boneM();skirtWeights(K);
+  const o=K.shown??=new Float32Array(n*3),D=K.dM??=new Float32Array(M.length);for(let k=0;k<D.length;k++)D[k]=M[k]-Mo[k];
+  for(let i=0;i<n;i++){const X=K.rest[3*i],Y=K.rest[3*i+1],Z=K.rest[3*i+2];let a=0,b=0,c=0;for(let k=6*i;k<6*i+6;k++){const w=K.sw[k];if(!w)continue;const m=K.sb[k];a+=w*(D[m]*X+D[m+4]*Y+D[m+8]*Z+D[m+12]);b+=w*(D[m+1]*X+D[m+5]*Y+D[m+9]*Z+D[m+13]);c+=w*(D[m+2]*X+D[m+6]*Y+D[m+10]*Z+D[m+14])}o[3*i]=x[3*i]+a;o[3*i+1]=x[3*i+1]+b;o[3*i+2]=x[3*i+2]+c}
+  return o}
+function drawSkirt(K,x){const g=K.mesh.geometry,P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<K.uvOf.length;i++){const j=3*K.uvOf[i];P.array[3*i]=x[j];P.array[3*i+1]=x[j+1];P.array[3*i+2]=x[j+2]}P.needsUpdate=true;const nr=K.nr??=new Float32Array(K.n*3);nr.fill(0);for(let i=0;i<K.tri.length;i+=3){const a=3*K.tri[i],b=3*K.tri[i+1],c=3*K.tri[i+2],ux=x[b]-x[a],uy=x[b+1]-x[a+1],uz=x[b+2]-x[a+2],wx=x[c]-x[a],wy=x[c+1]-x[a+1],wz=x[c+2]-x[a+2],X=uy*wz-uz*wy,Y=uz*wx-ux*wz,Z=ux*wy-uy*wx;for(const q of[a,b,c]){nr[q]+=X;nr[q+1]+=Y;nr[q+2]+=Z}}for(let i=0;i<K.uvOf.length;i++){const j=3*K.uvOf[i],l=len3(nr[j],nr[j+1],nr[j+2])||1;N.array[3*i]=nr[j]/l;N.array[3*i+1]=nr[j+1]/l;N.array[3*i+2]=nr[j+2]/l}N.needsUpdate=true}
+// 물리 계산을 맡기고 결과를 받는다. 상의가 있으면 0번, 치마가 있으면 그다음 번호
+function physStep(dt){const P=A.phys;if(!P||!realPhys)return;const S=A.upper?.visible?A.sway:null,K=A.skirt;P.due=Math.min(.12,P.due+dt);if(P.busy&&!P.fresh)return;if(live&&!moved&&P.due<.1&&!P.fresh)return;moved=false;const M=boneM(),m={M,dt:Math.max(.004,Math.min(P.due,live?.1:.05)),seq:++seq};
+  if(P.fresh){m.reset=[];if(P.pants>=0)m.reset.push([P.pants,A.tgt.map(v=>v/A.scale)]);if(P.top>=0&&S)m.reset.push([P.top,S.tgt.map(v=>v/A.scale)]);if(P.skirt>=0){/* 허리뼈가 놓인 자리와 방향 그대로 다시 입힌다. 옮기기만 하면 돌아선 몸에 옷이 엇갈려 구겨진다 */const w=waistNow(K,M),bd=K.bd,q=K.rest.slice();if(K.hb===undefined){const y0=A.limbs[0].home.y+.08;let b=9;for(let v=0;v<bd.off.length;v++){const d=Math.abs(bd.rest[3*v+1]-y0)+Math.abs(bd.rest[3*v]);if(d<b&&bd.lab[v]&1){b=d;let k=0;for(let c=1;c<4;c++)if(bd.bw[4*v+c]>bd.bw[4*v+k])k=c;K.hb=16*bd.bi[4*v+k]}}}const m0=K.hb;for(let v=0;v<K.n;v++){const X=K.rest[3*v],Y=K.rest[3*v+1],Z=K.rest[3*v+2];for(let c=0;c<3;c++)q[3*v+c]=M[m0+c]*X+M[m0+4+c]*Y+M[m0+8+c]*Z+M[m0+12+c]}for(const[v]of K.pins)for(let c=0;c<3;c++)q[3*v+c]=w[3*v+c];m.reset.push([P.skirt,q])}P.fresh=false;P.x=null;P.from=seq}
+  m.guide=[];if(S&&P.top>=0)m.guide.push([P.top,S.tgt.map(v=>v/A.scale)]);if(P.pants>=0)m.guide.push([P.pants,A.tgt.map(v=>v/A.scale)]);
+  if(P.skirt>=0)m.pin=[[P.skirt,waistNow(K,M).slice()]];
+  const gi=grip?grip.top?(S?P.top:-1):P.pants:-1;if(grip&&gi>=0&&P.x){if(grip.held){if(!grip.idx){grip.idx=[];const at=[];const X=P.x[gi],pin=!grip.top;for(let i=0;i<grip.w.length;i++)if(grip.w[i]>.62&&!(pin&&A.pRest[3*i+1]>A.waistY-.03)){grip.idx.push(i);at.push(X[3*i],X[3*i+1],X[3*i+2])}grip.base=at;if(grip.hand)grip.b0=bodyAt(grip.seed).divideScalar(A.scale)}const go=grip.off.clone().divideScalar(A.scale);if(grip.b0)go.add(bodyAt(grip.seed).divideScalar(A.scale)).sub(grip.b0);const G=[go.x,go.y,go.z];m.hold=[{i:gi,idx:grip.idx,to:grip.base.map((v,q)=>v+G[q%3])}]}else{m.hold=[{i:gi,idx:null}];if(grip.top&&grip.idx){const q=S.arm[grip.idx[grip.idx.length>>1]];if(q)(P.off_??=[0,0])[q-1]=100}grip=null}}
+  {const S=A.sway??{tgt:A.tgt};P.log??=[];P.log.push({seq,M,at:performance.now(),sc:A.scale,t:S.tgt.slice(),pt:A.tgt.slice()});if(P.log.length>4)P.log.shift()}
+  // 위팔·아래팔마다 그 둘레를 감싸야 하는 소매 점과 팔 축을 함께 보낸다
+  if(S&&P.top>=0){S.wrap??=[4,5,6,7].map(n=>{const l=A.limbs[n],o=l.home,d=l.rest,out=[],sg=Math.sign(o.x);for(let k=0;k<S.n;k++){if(!S.arm[k]||Math.sign(S.p[3*k])!==sg)continue;const t=((S.p[3*k]-o.x)*d.x+(S.p[3*k+1]-o.y)*d.y+(S.p[3*k+2]-o.z)*d.z)/l.len;if(n<6?t>.35&&t<.92:t>.08&&t<1.02)out.push(k)}return out});
+    S.arms_??=[4,5].map((n,q)=>{const sg=Math.sign(A.limbs[n].home.x),o=[];for(let k=0;k<S.n;k++)if(S.arm[k]&&Math.sign(S.p[3*k])===sg)o.push(k);return o});(m.arms=[]).push({i:P.top,all:S.arms_,seg:[4,5,6,7].map((n,q)=>{const l=A.limbs[n],a=l.bone.getWorldPosition(V()),b=a.clone().addScaledVector(l.cur,l.len*A.scale*l.s);return[S.wrap[q],...a.divideScalar(A.scale).toArray(),...b.divideScalar(A.scale).toArray()]})})}
+  // 소매 끝이 손목에서 벗어난 채 남으면(또는 소매를 집었다 놓으면) 손을 다시 소매에 넣는다
+  if(S?.away_&&S.arms_&&P.top>=0){P.off_??=[0,0];for(const q of[0,1]){P.off_[q]=!grip&&(S.away_[q+1]>.03||P.off_[q]>=100)?P.off_[q]+1:Math.min(0,P.off_[q]+1);if(P.off_[q]>8&&P.off_[q]<100||P.off_[q]>106){m.back={i:P.top,ids:S.arms_[q]};P.off_[q]=-30}}}
+  // 바지도 허벅지·종아리를 감싸는 관이다
+  if(P.pants>=0&&A.pRest){const R=A.pRest,n=R.length/3;A.legWrap??=[0,1,2,3].map(q=>{const l=A.limbs[q],o=l.home,d=l.rest,sg=Math.sign(o.x),out=[];for(let k=0;k<n;k++){if(Math.sign(R[3*k])!==sg)continue;const t=((R[3*k]-o.x)*d.x+(R[3*k+1]-o.y)*d.y+(R[3*k+2]-o.z)*d.z)/l.len;if(q<2?t>.4&&t<.95:t>.05&&t<.97)out.push(k)}return out});
+    A.legAll??=[0,1].map(q=>{const l=A.limbs[q],o=l.home,d=l.rest,sg=Math.sign(o.x),out=[];for(let k=0;k<n;k++)if(Math.sign(R[3*k])===sg&&((R[3*k]-o.x)*d.x+(R[3*k+1]-o.y)*d.y+(R[3*k+2]-o.z)*d.z)/l.len>.3)out.push(k);return out});
+    (m.arms??=[]).push({i:P.pants,all:A.legAll,seg:[0,1,2,3].map(q=>{const l=A.limbs[q],a=l.bone.getWorldPosition(V()),b=a.clone().addScaledVector(l.cur,l.len*A.scale*l.s);return[A.legWrap[q],...a.divideScalar(A.scale).toArray(),...b.divideScalar(A.scale).toArray()]})})}
+  if(P.newLeash){m.leash=P.newLeash;P.newLeash=null}
+  P.w.postMessage(m);P.busy=true;P.due=0}
+// ---------- 손으로 당겨 보기: 잡은 점 둘레가 원단의 신축성만큼만 따라오고, 놓으면 원단답게 되돌아간다 ----------
+let grip=null,pullOn=true;
+// 바짓단을 걷는 동안에는 그쪽 다리의 천을 제자리로 끌어당기지 않는다. 놓으면 원래대로
+function roomy(at){const P=A.phys;if(!P||!(P.pants>=0))return;const n=A.rep.length,L=new Float32Array(n).fill(arOn?.035:.075);if(at)for(let k=0;k<n;k++){const d=Math.hypot(A.x[3*k]-at.x,A.x[3*k+1]-at.y,A.x[3*k+2]-at.z)/A.scale;L[k]=Math.max(L[k],.6*(1-T.MathUtils.smoothstep(d,.3,.5)))}P.newLeash=[P.pants,L]}
+function grab3(ev){const q=o=>{o.set(ev.clientX/innerWidth*2-1,1-ev.clientY/innerHeight*2);if(document.body.classList.contains("mirror"))o.x*=-1;return o},m=q(new T.Vector2()),c=V();let best=[.0022,null];const all=[];
+  const scan=(o,x,nr)=>{const n=x.length/3;for(let i=0;i<n;i++){const j=3*i;c.set(x[j],x[j+1],x[j+2]);const face=nr[j]*(view.position.x-c.x)+nr[j+1]*(view.position.y-c.y)+nr[j+2]*(view.position.z-c.z);if(face<=0)continue;const dz=c.distanceTo(view.position);c.project(view);const d=(c.x-m.x)**2*view.aspect**2+(c.y-m.y)**2;if(d<.0022)all.push([dz,d,o,i])}};
+  if(A.sway&&A.upper.visible)scan("top",A.sway.x,A.sway.nr);if(A.cloth.visible)scan("pants",A.x,A.nr);if(!all.length)return false;all.sort((a,b)=>a[0]-b[0]);const near=all.filter(z=>z[0]<all[0][0]+.05).sort((a,b)=>a[1]-b[1])[0],top=near[2]==="top",x=top?A.sway.x:A.x,i=3*near[3],fab=top?A.topFab:A.fab;
+  const at=V(x[i],x[i+1],x[i+2]),R0=(.045+.09*fab.bend+.05*fab.stretch)*A.scale,n=x.length/3,w=new Float32Array(n);for(let k=0;k<n;k++){const d=Math.hypot(x[3*k]-at.x,x[3*k+1]-at.y,x[3*k+2]-at.z)/R0;w[k]=d<3?Math.exp(-1.15*(Math.sqrt(d*d+.06)-.245)*(1+.3*d)):0;if(top&&A.sway.arm[k]!==A.sway.arm[near[3]])w[k]*=.3}
+  grip={top,w,fab,at,screen:q,held:true,off:V(),vel:V(),want:V(),plane:new T.Plane().setFromNormalAndCoplanarPoint(view.getWorldDirection(V()).negate(),at),max:(!top&&A.phys?.pants>=0&&realPhys?.45:.012+.32*fab.stretch)*A.scale};if(!top)roomy(at);return true}
+function gripAt(p,reach,neck){const S=A.sway;if(!S||!A.upper.visible)return false;const x=S.x,n=S.n;let b=reach*A.scale,i=-1;for(let k=0;k<n;k++){if(S.arm[k])continue;const d=Math.hypot(x[3*k]-p.x,x[3*k+1]-p.y,neck===2?0:x[3*k+2]-p.z);if(d<b&&(neck!==2||S.nr[3*k+2]>0)){b=d;i=k}}if(i<0)return false;
+  const fab=A.topFab,at=V(x[3*i],x[3*i+1],x[3*i+2]),R0=(.05+.08*fab.bend+.05*fab.stretch)*A.scale,w=new Float32Array(n);for(let k=0;k<n;k++){const d=Math.hypot(x[3*k]-at.x,x[3*k+1]-at.y,x[3*k+2]-at.z)/R0;w[k]=d<3&&!S.arm[k]?Math.exp(-1.15*(Math.sqrt(d*d+.06)-.245)*(1+.3*d)):0}
+  grip={top:true,w,fab,at,held:true,auto:true,off:V(),vel:V(),want:V(),max:(.012+.32*fab.stretch)*A.scale};return true}
+// 아바타가 목·밑단을 잡고 늘려 본다. 늘어나는 길이는 원단의 신축성만큼이다
+let clock=0;function gesture(dt){if(source==="cam"){handGrab();return}const on=act==="neck"||act==="hem";if(!on||!A.sway){if(grip?.auto){grip.held=false;grip.auto=false}clock=0;return}clock+=dt;const t=clock%3.2;
+  if(clock<1)return;if(!grip&&t>.2&&t<.4){const S=A.sway,M=A.root.matrixWorld;const p=V(0,act==="neck"?S.neckY:S.hem+.012,act==="neck"?S.neckZ:.14).applyMatrix4(M);gripAt(p,.2)}
+  if(grip?.auto){const pull=T.MathUtils.smoothstep(t,.4,1.4)*(t<2.2?1:0);if(t>2.2)grip.held=false;else grip.want.set(0,act==="neck"?-.95:-.9,.55).applyQuaternion(A.root.quaternion).normalize().multiplyScalar(grip.max*pull)}}
+// ---------- 웹캠에서 손으로 집기: 엄지와 검지가 붙으면 집은 것, 떨어지면 놓은 것으로 본다 ----------
+let handOn=null,handSkip=0;
+// 손 모델은 손목이 옷 가까이에 왔을 때만, 집기 전에는 세 장에 한 번만 돌린다
+let turn=0;function handNear(){if(handOn===false||!img||!A?.upper?.visible)return 0;const L=img[11],R_=img[12],w=Math.hypot(L.x-R_.x,L.y-R_.y)||.2,near=i=>(img[i].visibility??1)>.35&&img[i].x>Math.min(L.x,R_.x)-w*.8&&img[i].x<Math.max(L.x,R_.x)+w*.8&&img[i].y>Math.min(L.y,R_.y)-w&&img[i].y<Math.max(L.y,R_.y)+w*2.8;
+  if(grip?.hand)return grip.hand.side;const c=[15,16].filter(near);for(const i of[15,16])if(!c.includes(i))pinch[i-15].on=false;if(!c.length)return 0;return c[++turn%c.length]}
+const pinch=[{on:false,p:null,miss:9,side:15},{on:false,p:null,miss:9,side:16}];
+// 손 결과를 받는다. 붙었다고 보는 거리와 떨어졌다고 보는 거리를 다르게 두어 집었다 놓았다 깜박이지 않게 한다
+const seenN={pose:0,tryN:0,hit:0,ms:0};function gotHand(w,m){seenN.tryN++;if(m)seenN.hit++;const h=pinch[w-15],asp=(cam.videoWidth||16)/(cam.videoHeight||9),D=(a,b)=>Math.hypot((a.x-b.x)*asp,a.y-b.y);if(!m){if(++h.miss>(grip?.hand===h?10:3))h.on=false;return}const palm=Math.max(D(m[0],m[9]),D(m[5],m[17])*1.1)||.01,gap=D(m[4],m[8])/palm;/* 주먹도 엄지와 검지가 붙는다. 집을 때는 검지가 펴져 끝이 손등 뼈에서 떨어져 있고, 주먹은 말려서 붙어 있다. 세 번 이어서 집은 모양일 때만 집은 것으로 본다 */
+  const open=D(m[8],m[5])/palm,out=D(m[8],m[0])/Math.max(D(m[5],m[0]),.01);h.sure=gap<.36&&open>.52&&out>1.12?(h.sure||0)+1:0;h.on=h.on?gap<.62&&open>.38:h.sure>=3;const q={x:(m[4].x+m[8].x)/2,y:(m[4].y+m[8].y)/2};h.p=h.p&&h.miss<3?{x:h.p.x+(q.x-h.p.x)*.75,y:h.p.y+(q.y-h.p.y)*.75}:q;h.miss=0;h.seen=performance.now()}
+const camAt=q=>{const vw=cam.videoWidth||640,vh=cam.videoHeight||480,k=Math.max(innerWidth/vw,innerHeight/vh),px=2*3.6*Math.tan(view.fov*Math.PI/360)/innerHeight;return V((q.x-.5)*vw*k*px,(.5-q.y)*vh*k*px+1+adj.up,0)};
+const handPos=h=>{if(arOn)return camAt(h.p).sub(LIFT.value);const l=A.limbs[h.side===15?6:7];return l.bone.getWorldPosition(V()).addScaledVector(l.cur,l.len*A.scale*l.s*1.42)};
+// 집은 곳: 손끝 2cm 안의 천. 소매도 집을 수 있다(집는 손의 소매는 빼고)
+let gT=0;const dtG=()=>{const n=performance.now(),d=Math.min(.1,(n-gT)/1000);gT=n;return d};
+const bodyAt=i=>{const t=A.sway.tgt;return V(t[3*i],t[3*i+1],t[3*i+2])}; // 그 천 조각이 몸에 붙어 있을 자리
+function pinchAt(p,h){const S=A.sway,x=S.x,sc=A.scale,mine=h.side===15?1:2;let b=(arOn?.10:.12)*sc,i=-1;for(let k=0;k<S.n;k++){if(S.arm[k]===mine)continue;if(arOn&&S.nr[3*k+2]<0)continue;const d=Math.hypot(x[3*k]-p.x,x[3*k+1]-p.y,arOn?0:x[3*k+2]-p.z)+(arOn&&S.arm[k]?.07*sc:0);if(d<b){b=d;i=k}}if(i<0)return false;const at=V(x[3*i],x[3*i+1],x[3*i+2]),w=new Float32Array(S.n);for(let k=0;k<S.n;k++)if(Math.hypot(x[3*k]-at.x,x[3*k+1]-at.y,x[3*k+2]-at.z)<.021*sc)w[k]=1;
+  grip={top:true,w,fab:A.topFab,at,seed:i,held:true,off:V(),vel:V(),want:V(),max:.4*sc,hand:h,rel:p.clone().sub(bodyAt(i)).divideScalar(sc),keep:1};loosen(at);return true}
+// 집은 둘레의 안전줄을 풀어 옷이 들리게 하고, 놓으면 천천히 되돌린다
+function loosen(at){const S=A.sway,P=A.phys;if(!(P?.top>=0))return;const L=S.leash.slice();if(at)for(let k=0;k<S.n;k++){const d=Math.hypot(S.x[3*k]-at.x,S.x[3*k+1]-at.y,S.x[3*k+2]-at.z)/A.scale;if(L[k]>0&&L[k]<.03&&d>.10)continue;L[k]=Math.max(L[k],.6*(1-T.MathUtils.smoothstep(d,.22,.5)))}P.newLeash=[P.top,L]}
+// 손끝 둘레의 천이 원단 한도보다 늘어나면 그만큼은 손에서 미끄러진다
+function tight(){const S=A.sway,g=grip.idx;if(!g)return 0;const on=grip.set??=new Set(g);let m=0,n=0;for(let e=0;e<S.len.length;e++){const a=S.edge[2*e],b=S.edge[2*e+1];if(on.has(a)===on.has(b))continue;const d=len3(S.x[3*a]-S.x[3*b],S.x[3*a+1]-S.x[3*b+1],S.x[3*a+2]-S.x[3*b+2])/A.scale/S.len[e]-1;m+=Math.max(0,d);n++}return n?m/n:0}
+function handGrab(){if(handOn===false||!img||!A.sway||!A.upper?.visible)return;for(const h of pinch){const mine=grip?.hand===h;if(!h.p||(!arOn&&!A.limbs[6].cur))continue;if(mine&&!h.on){grip.held=false;grip.hand=null;loosen(null);say("놓았습니다");continue}if(!h.on){h.tried=0;continue}
+  const p=handPos(h);if(mine){const d=p.sub(bodyAt(grip.seed)).sub(grip.rel.clone().multiplyScalar(A.scale));grip.max=.4*A.scale;if(arOn){d.z=Math.min(.10*A.scale,d.length()*.6)}const t=tight(),lim=grip.fab.stretch*1.1+.10;grip.keep=T.MathUtils.clamp(grip.keep+(t>lim?-.06:.03),.05,1);const raw0=d.length();d.multiplyScalar(grip.keep);if(d.length()>grip.max)d.setLength(grip.max);grip.want.copy(d);grip.far=raw0>.34*A.scale?(grip.far||0)+dtG():0;if(grip.far>.35){grip.held=false;grip.hand=null;h.on=false;h.sure=0;h.tried=99;loosen(null);say("놓쳤습니다")}continue}
+  if(!grip&&(h.tried=(h.tried||0)+1)<20){if(pinchAt(p,h)){say("집었습니다. 당기거나 들춰 보세요");}}}}
+const ray=new T.Raycaster();
+$("stage").addEventListener("pointerdown",ev=>{if(!A||arOn)return;if(grab3(ev)){orbit.enabled=false;ev.stopPropagation();$("stage").setPointerCapture(ev.pointerId)}},true);
+$("stage").addEventListener("pointermove",ev=>{if(!grip?.held||!grip.screen)return;ray.setFromCamera(grip.screen(new T.Vector2()).set(...(()=>{const v=new T.Vector2(ev.clientX/innerWidth*2-1,1-ev.clientY/innerHeight*2);if(document.body.classList.contains("mirror"))v.x*=-1;return[v.x,v.y]})()),view);const h=ray.ray.intersectPlane(grip.plane,V());if(!h)return;const d=h.sub(grip.at),l=d.length()||1e-6;/* 처음엔 쉽게, 한계에 가까울수록 버틴다 */d.multiplyScalar(grip.max*(1-Math.exp(-l/grip.max*.8))/l);d.addScaledVector(view.getWorldDirection(V()).negate(),d.length()*.45);grip.want.copy(d)},true);
+const drop=()=>{if(grip?.held&&!grip.auto&&!grip.hand){grip.held=false;if(!grip.top)roomy(null);orbit.enabled=!arOn}};addEventListener("pointerup",drop);addEventListener("pointercancel",drop);
+function tug(dt){if(!grip)return;const h=Math.min(dt,.033),f=grip.fab;if(grip.held)grip.off.lerp(grip.want,1-Math.exp(-h*(grip.hand?40:22)));else{const om=2*Math.PI*(2.2+2.6*f.bend)*Math.sqrt(300/f.gsm),z=.28+.5*f.bend;for(let q=0;q<4;q++){grip.vel.addScaledVector(grip.off,-om*om*h/4).multiplyScalar(Math.exp(-2*z*om*h/4));grip.off.addScaledVector(grip.vel,h/4)}if(grip.off.length()<4e-4&&grip.vel.length()<.01){grip=null;return}}}
+const tugged=(x,top)=>{if(!grip||grip.top!==top||grip.w.length*3!==x.length)return;const{w,off:o}=grip;for(let i=0;i<w.length;i++)if(w[i]>.002){x[3*i]+=o.x*w[i];x[3*i+1]+=o.y*w[i];x[3*i+2]+=o.z*w[i]}},untug=(x,top)=>{if(!grip||grip.top!==top||grip.w.length*3!==x.length)return;const{w,off:o}=grip;for(let i=0;i<w.length;i++)if(w[i]>.002){x[3*i]-=o.x*w[i];x[3*i+1]-=o.y*w[i];x[3*i+2]-=o.z*w[i]}};
+function pushOut(S,x){const W=S.wall,M=A.body.skeleton.boneMatrices,s=A.scale;for(let k=0;k<S.n;k++){const g=W.gap[k];if(g===-1)continue;const a=3*k,px=W.p[a],py=W.p[a+1],pz=W.p[a+2],nx=W.n[a],ny=W.n[a+1],nz=W.n[a+2];let X=0,Y=0,Z=0,U=0,V_=0,R_=0;
+  for(let m=0;m<4;m++){const w=W.w[4*k+m];if(!w)continue;const o=W.i[4*k+m]*16;X+=w*(M[o]*px+M[o+4]*py+M[o+8]*pz+M[o+12]);Y+=w*(M[o+1]*px+M[o+5]*py+M[o+9]*pz+M[o+13]);Z+=w*(M[o+2]*px+M[o+6]*py+M[o+10]*pz+M[o+14]);U+=w*(M[o]*nx+M[o+4]*ny+M[o+8]*nz);V_+=w*(M[o+1]*nx+M[o+5]*ny+M[o+9]*nz);R_+=w*(M[o+2]*nx+M[o+6]*ny+M[o+10]*nz)}
+  const l=len3(U,V_,R_)||1;U/=l;V_/=l;R_/=l;const d=(x[a]-X)*U+(x[a+1]-Y)*V_+(x[a+2]-Z)*R_,min=g*s;if(d<min&&d>-.08*s){const q=min-d;x[a]+=U*q;x[a+1]+=V_*q;x[a+2]+=R_*q}}}
+const SIT={waist:[1.65,1.65],hip:[4.62,4.62],thigh:[.82,null]},KOP={chest:"가슴",waist:"허리",hip:"엉덩이",thigh:"허벅지"};
+function comfort(){const f=A.FM.fit,give=(A.fab.known.includes("신축성")||A.fab.stretch>.045)?A.fab.stretch*.5:0,o={};for(const k of["waist","hip","thigh"]){const v=f[k];if(!v)continue;const[lo,hi]=SIT[k],more=hi??v.body*.111,room=v.garment*give;o[k]={stand:v.ease,sit:+(v.ease-lo).toFixed(1),worst:+(v.ease-more).toFixed(1),give:+room.toFixed(1)}}return o}
+// 0=편함 1=한계. 가장 끼는 곳이 앉는 속도를 정한다
+function squeeze(){const c=comfort();let m=9;for(const k in c)m=Math.min(m,c[k].sit+c[k].give);return T.MathUtils.clamp((1.5-m)/5,0,1)}
+const verdict=v=>v.sit+v.give<-.5?["bad",`${(-v.sit).toFixed(1)}cm 부족`]:v.sit+v.give<1?["warn","딱 맞음"]:v.worst+v.give<0?["warn","사람에 따라 낄 수 있음"]:["ok",`${v.sit.toFixed(1)}cm 여유`];
+let sitLevel=0,buzz=0;
+function sitCheck(dt){const on=act==="sit"&&source!=="cam";const c=on?comfort():null,down=cur[0]/86;sitLevel+=((on?down:0)-sitLevel)*Math.min(1,dt*6);
+  if(A.sitFor!==(on&&down>.03)){A.sitFor=on&&down>.03;if(A.sitFor){const w=Object.entries(c).map(([k,v])=>[k,verdict(v)]).filter(q=>q[1][0]==="bad");say(w.length?`앉으면 ${KOP[w[0][0]]} ${w[0][1][1]}`:"앉아도 여유가 있습니다")}if(0){const box=$("sit");box.innerHTML=`<b>앉았을 때</b><table><tr><th></th><th>서 있을 때</th><th>앉으면</th></tr>${Object.entries(c).map(([k,v])=>{const[g,t]=verdict(v);return`<tr class="${g}"><td>${KOP[k]}</td><td>${v.stand>0?"+":""}${v.stand}cm</td><td>${t}</td></tr>`}).join("")}</table><p>앉을 때 커지는 둘레의 연구 평균으로 계산한 예상값</p>`}}
+  // 앉을수록 조이는 부위가 붉어진다
+  if(PULL.value)return;if(A.pE0===undefined)A.pE0=A.cloth.geometry.attributes.easy.array.slice();const at=A.cloth.geometry.attributes.easy;const q=Math.round(sitLevel*20)/20;if(q!==A.sitDrawn){A.sitDrawn=q;const f=comfort(),y=A.FM.at,ry=A.cloth.geometry.attributes.ry.array,L=[["waist",y.waist],["hip",y.hip],["thigh",y.thigh]].filter(z=>f[z[0]]).map(([k,h])=>[h,level(f[k].sit+f[k].give,A.FM.fit[k].body)]);if(L.length)for(let i=0;i<ry.length;i++){const e=along(L,ry[i]);at.array[i]=A.pE0[i]+(Math.min(e,ry[i]<y.thigh-.1?9:e)-A.pE0[i])*q*(ry[i]<y.thigh-.1?T.MathUtils.smoothstep(ry[i],y.thigh-.25,y.thigh-.1):1)}at.needsUpdate=true}
+  if(on&&down>.4&&down<.97&&squeeze()>.25){buzz+=dt;if(buzz>.18){buzz=0;try{navigator.vibrate?.(Math.round(12+50*squeeze()*down))}catch{}}}}
+// 옷본 길이보다 얼마나 늘어났는지(%). 원단이 편하게 늘어나는 한도에 가까울수록 붉다
+
+function strain(x,rest,tri,n,sc,limit){const s=new Float32Array(n),c=new Float32Array(n);for(let i=0;i<tri.length;i+=3)for(let k=0;k<3;k++){const a=tri[i+k],b=tri[i+(k+1)%3],l=len3(rest[3*a]-rest[3*b],rest[3*a+1]-rest[3*b+1],rest[3*a+2]-rest[3*b+2]);if(l<1e-6)continue;const e=len3(x[3*a]-x[3*b],x[3*a+1]-x[3*b+1],x[3*a+2]-x[3*b+2])/sc/l-1;s[a]+=Math.max(0,e);s[b]+=Math.max(0,e);c[a]++;c[b]++}for(let i=0;i<n;i++)s[i]/=c[i]||1;return s}
+let pullTick=0;const calm=()=>{const D=V(0,-1,0).applyQuaternion(A.root.quaternion);return A.limbs.every((l,i)=>!l.cur||l.cur.angleTo(D)<(i<4?.32:.6))};
+const base0=(o,k,s)=>{const b=o[k];if(!b){if(calm())o[k]=s.slice();return new Float32Array(s.length)}if(calm()&&(o.stir||0)<.5)for(let i=0;i<s.length;i++)b[i]+=(s[i]-b[i])*.08;return s.map((v,i)=>Math.max(0,v-b[i]))};
+function pullMap(){if(A?.feel)return;if(!A||++pullTick%4)return;if(!PULL.value&&(pullTick%20||!calm()))return;const put=(geo,map,s,lim)=>{if(!PULL.value)return;const at=geo.attributes.easy;for(let i=0;i<map.length;i++){const q=s[map[i]]/lim;at.array[i]+=((q<.35?.9-2.6*q:-Math.min(1,(q-.35)/.65))-at.array[i])*.35}at.needsUpdate=true};
+  if(A.pTri&&A.phys?.pants>=0){const s=base0(A,"rest0",strain(A.x,A.pRest,A.pTri,A.rep.length,A.scale,1));A.pull=s;put(A.cloth.geometry,A.map,s,Math.max(.05,A.fab.stretch*.8))}
+  if(A.sway&&A.upper.visible){const S=A.sway,t=S.triW??=(()=>{const t=new Uint32Array(S.ix.length);for(let i=0;i<t.length;i++)t[i]=S.map[S.ix[i]];return t})(),s=base0(S,"rest0",strain(S.x,S.p,t,S.n,A.scale,1));S.pull=s;put(A.upper.geometry,S.map,s,Math.max(.05,A.topFab.stretch*.5))}}
+function tip(){const h=pinch.filter(q=>q.p&&performance.now()-(q.seen||0)<400).sort((a,b)=>b.on-a.on)[0],e=$("tip");if(!h||!arOn){e.hidden=true;return}const p=camAt(h.p);p.y-=adj.up;p.project(view);let x=(p.x+1)/2;if(document.body.classList.contains("mirror"))x=1-x;e.hidden=false;e.className=grip?.hand===h?"on":"";e.style.transform=`translate(${x*innerWidth}px,${(1-p.y)/2*innerHeight}px)`}
+function tags(){tip();const short=UI.easeOn.value?Object.entries(A.FM.fit).filter(([k,v])=>v.ease<-.5):[],low=short.some(([k])=>k!=="chest");if(A.upper&&A.upper.material.userData.low!==low){A.upper.material.userData.low=low;UI.tuck.value=-9}const t0=short.sort((a,b)=>a[1].ease-b[1].ease)[0],nm={chest:"가슴",waist:"허리",hip:"엉덩이",thigh:"허벅지"};{const p=t0&&A.g.localToWorld(V(.17,A.FM.at[t0[0]],.05));tag($("tagR"),t0&&(t0[0]==="chest"?A.upper?.visible:A.cloth.visible)?p:null,t0?`${nm[t0[0]]} ${(-t0[1].ease).toFixed(1)}cm 작아요`:"")}
+  const on=UI.cutOn.value||UI.trimOn.value,F=A.FM,n=document.body.classList.contains("mirror")?7:6,c=F.sleeve===null?0:Math.round(F.sleeve-UI.armAdd.value),h=Math.round(F.hem),done=UI.trimOn.value,say=(w,v)=>v<=1?"":done?`${w} ${v}cm 줄인 모습`:`${w} ${v}cm 줄이면 딱 맞아요`;
+  tag($("tagS"),on&&A.upper?.visible&&c>1?A.limbs[n].chain[0][0].getWorldPosition(V()).add(LIFT.value):null,say("소매",c));tag($("tagP"),on&&A.cloth.visible&&h>1?A.limbs[n===6?2:3].chain[0][0].getWorldPosition(V()):null,say("바지",h))}
+const flip=(id,u,off)=>$(id).onclick=()=>{u.value=u.value?0:1;if(off&&u.value){off[1].value=0;press(off[0],false)}press(id,!!u.value);const w=A?.body.userData;if(w?.full)A.body.geometry.setIndex(UI.trimOn.value?w.full:w.hid);$("legend").hidden=!UI.easeOn.value;document.body.classList.toggle("showfit",!!UI.easeOn.value)};flip("ease",UI.easeOn);flip("cut",UI.cutOn,["trim",UI.trimOn]);flip("trim",UI.trimOn,["cut",UI.cutOn]);
+let drawn=-1,drawnP=-1,drawnZ=1,last=performance.now(),fps=60,tick=0,frame0=false;
+function frame(now){requestAnimationFrame(frame);if(frame0)return;const dt=Math.min(.1,(now-last)/1000);last=now;fps+=((1/Math.max(dt,.001))-fps)*.05;if(!A)return;
+  if(source==="walk")lm=act==="walk"?walkPose(EMBED?Date.now()/1000%1e4:now/1000):act==="stairs"||act==="run"?gaitPose(phaseNow()):act==="show"?showPose(dt):stillPose(dt);else detect();
+  gesture(dt);tug(dt);sitCheck(dt);if(EMBED&&A.feel)A.feel.step(dt,act,phaseNow(),T.MathUtils.clamp(cur[0]/86,0,1));pose(dt);cloth(dt);mush();sway(dt);physStep(dt);if(A.skirt){A.skirt.mesh.visible=!!A.phys?.x;A.cloth.visible=false;if(A.phys?.x&&A.phys.done>=A.phys.from)drawSkirt(A.skirt,carrySkirt(A.skirt,A.phys.x[A.phys.skirt],A.phys.log?.find(q=>q.seq===A.phys.done)?.M));A.skirt.mesh.scale.setScalar(A.scale)}if(bareLegs&&!A.skirt)A.cloth.visible=false;pullMap();if(A.fur)for(const o of A.fur)o.visible=A.upper.visible&&!UI.trimOn.value&&(!arOn||A.topFab.fuzz>.5);backdrop();const d0=performance.now();aim();const fresh=!live||!arOn||drawn!==shots||A.phys?.done!==drawnP||zoom.z!==drawnZ||grip;if(fresh){drawn=shots;drawnP=A.phys?.done;drawnZ=zoom.z}if(!__t.skip&&fresh)R.render(scene,view);tags();if(source==="cam"&&shots){const c=caps3[better?shown:Math.max(0,shots-1)%3];e2e=c?performance.now()-c:null}measure(now,performance.now()-d0);handLater();
+  if(tick%90===89&&!arOn){const pr=R.getPixelRatio(),top=Math.min(devicePixelRatio,2);if(fps<38&&pr>1)R.setPixelRatio(Math.max(1,pr-.25));else if(fps>56&&pr<top&&tick>600&&!small)R.setPixelRatio(Math.min(top,pr+.25))}
+  if(++tick%60===0&&!run&&source==="cam"){if(!lm)say("전신이 보이게 두세 걸음 물러서 주세요");else if(!seen(11)&&!seen(12)&&!seen(23))say("조금만 물러서 주세요")}
+}
+window.__t={lift:()=>LIFT.value,zoom,fresh(){newPose=true},gotHands:l=>gotHand(15,l[0]),set hand(v){handOn=v},get grip(){return grip},camAt,set late(v){lateOn=v},skip:false,UI,view,orbit,setRoom,set swap(v){swap=v},pick,board,get e2e(){return e2e},set solid(v){solid=v},feed(r,t){shots++;shown=(shots-1)%3;got(r,t);newPose=true},cloth,use,frame,setAR,get A(){return A},set source(v){source=v},cam};
+const D=await(await fetch("./out/items.json")).json(),ADV=await fetch("./out/comfort.json").then(r=>r.ok?r.json():null).then(j=>j?.advice??{}).catch(()=>({})),sel={t:"",p:null},want=new URLSearchParams(location.search).get("product");
+const isTop=p=>p.kind==="top",mid=(p,n)=>p.sizes[Math.min(n,p.sizes.length-1)],by=i=>D.products.find(p=>p.id===i);
+if(!D.products.some(p=>!isTop(p)))throw new Error("바지 상품이 없습니다. 바지를 먼저 등록해 주세요");
+{const w=by(want),wb=new URLSearchParams(location.search).get("body");sel.g=wb&&D.bodies?.some(b=>b[0]===wb)&&(!w||w.g.includes(wb))?wb:w&&!w.g.includes("f")?w.g.at(-1):"f";if(!w&&D.products.some(p=>p.id==="gradknit"))sel.t="gradknit";if(w)sel[isTop(w)?"t":"p"]=w.id}
+{const q=new URLSearchParams(location.search);if(q.has("embed")){document.body.classList.add("embed");sel.t="";sel.s=q.get("size")??undefined}}
+let picks=0,swap="";const fabrics=()=>{const d=document.createElement("div");d.className="row";d.innerHTML="<span>같은 옷을 다른 원단으로</span>";for(const k of["","jersey","sweat","knit","angora","fur"]){const b=document.createElement("button");b.textContent=k?KIND[k].ko.replace(" 원단","").replace("부츠 털(양털)","양털"):"원래 원단";b.setAttribute("aria-pressed",swap===k);b.onclick=()=>{swap=swap===k?"":k;pick()};d.append(b)}return d};const fabricNow=(p,it)=>swap?{...KIND[swap],kind:swap,known:[]}:fabricOf(p,it);
+// 압력 엔진이 만든 추천과 이유(comfort/advise.py)를 그대로 보여 준다
+const advice=p=>{const a=ADV[`${sel.g}/${p.id}`],m=a?.sizes[sel.s];if(!m||skirtOn||dressOn||bareLegs)return[];const d=document.createElement("div"),l=document.createElement("a");d.className="why";d.innerHTML=`<b${m.label==="작아요"?' class="bad"':""}>${sel.s} ${m.label}</b><ul>${m.reasons.map(t=>`<li>${t}</li>`).join("")}</ul>`;l.href=`./fit_compare.html?body=${sel.g}&product=${encodeURIComponent(p.id)}&size=${encodeURIComponent(sel.s)}`;l.textContent="다른 사이즈와 나란히 보기";d.append(l);return[d]};
+const DRESS=await fetch("./out/dress/list.json").then(r=>r.ok?r.json():[]).catch(()=>[]);
+// 치수로 만든 원피스의 사이즈와 이유
+const dressRows=()=>{const w=DRESS.find(w=>w.id===dressOn);if(!w)return[];const d=document.createElement("div"),t=document.createElement("span"),y=document.createElement("div"),m=w.advice.sizes[dressZ],l=document.createElement("a");d.className="row";t.textContent="└ 사이즈";d.append(t);for(const z of w.sizes){const b=document.createElement("button");b.textContent=z;b.dataset.k="dz"+z;b.setAttribute("aria-pressed",z===dressZ);b.onclick=()=>{dressZ=z;pick()};d.append(b)}y.className="why";y.innerHTML=`<b${m.label==="작아요"?' class="bad"':""}>${dressZ} ${m.label}</b><ul>${m.reasons.map(t=>`<li>${t}</li>`).join("")}</ul>`;l.href=`./fit_compare.html?dress=${w.id}&size=${dressZ}`;l.textContent="다른 사이즈와 나란히 보기";y.append(l);return[d,y]};
+async function pick(){const my=++picks,mine=D.products.filter(p=>p.g.includes(sel.g)),tops=mine.filter(isTop),lows=mine.filter(p=>!isTop(p));
+  if(!lows.some(p=>p.id===sel.p))sel.p=(lows.find(p=>p.id==="slacks")??lows[0]).id;if(sel.t&&!tops.some(p=>p.id===sel.t))sel.t="";const at=p=>p&&{...p,sizes:p.by?.[sel.g]??p.sizes},P=at(by(sel.p)),U=dressOn?undefined:at(by(sel.t));
+  if(!sel.t)swap="";if(!P.sizes.includes(sel.s)||!D.items[`${sel.g}/${P.id}_${sel.s}`])sel.s=(P.sizes.includes(ADV[`${sel.g}/${P.id}`]?.size)?ADV[`${sel.g}/${P.id}`].size:null)??P.sizes.find(z=>Object.values(D.items[`${sel.g}/${P.id}_${z}`]?.fit??{}).every(v=>v.ease>=0))??mid(P,1);if(U&&!U.sizes.includes(sel.ts))sel.ts=U.sizes[0];
+  if(typeof dressOn==="string"&&(sel.g!=="f"||!DRESS.some(w=>w.id===dressOn)))dressOn=false;dressCut=null;if(typeof dressOn==="string"){const w=DRESS.find(w=>w.id===dressOn);if(!w.sizes.includes(dressZ))dressZ=w.advice.size??w.sizes.at(-1);const c=await fetch(`./out/dress/f/${w.id}_${dressZ}.json`).then(r=>r.json()).catch(()=>null);if(my!==picks)return;if(!c){dressOn=false;say("원피스를 불러오지 못했습니다")}dressCut=c}
+  const row=(name,list,key)=>{const d=document.createElement("div");d.className="row";d.setAttribute("role","group");d.setAttribute("aria-label",name);const t=document.createElement("span");t.textContent=name;d.append(t);
+    for(let[v,l]of list){const own=v,b=document.createElement("button");const ph=(key==="t"||key==="p")&&by(v)?.photo;if(ph){b.className="th";b.title=l;b.setAttribute("aria-label",l);const m=new Image();m.src=ph;m.alt="";b.append(m)}else{b.textContent=l;if(key==="t"&&!v)b.className="none"}b.dataset.k=key+v;b.setAttribute("aria-pressed",sel[key]===own&&!(key==="p"&&(bareLegs||skirtOn||!!dressOn))&&!(key==="t"&&dressOn));b.onclick=()=>{let v=own;if(key==="p"||key==="t")if(dressOn){dressOn=false;if(key==="t"&&sel.t===v)sel.t=""}if(key==="p"){const same=sel.p===v&&!skirtOn&&!bareLegs;skirtOn=false;bareLegs=same}if(key==="t"){swap="";if(v&&sel.t===v)v="";}sel[key]=v;pick()};d.append(b)}const now=(key==="t"||key==="p")&&by(sel[key]);if(now){const n=document.createElement("b");n.textContent=now.name;d.append(n)}if(key==="p"){const b=document.createElement("button");b.className="none";b.dataset.k="skirt";b.textContent="레이스 치마 (몸에 맞춰 늘어남, 치수표 없음)";b.setAttribute("aria-pressed",skirtOn);b.onclick=()=>{skirtOn=!skirtOn;dressOn=bareLegs=false;pick()};d.append(b);const o=document.createElement("button");o.className="none";o.dataset.k="dress";o.textContent="원피스 (몸에 맞춰 늘어남, 치수표 없음)";o.setAttribute("aria-pressed",dressOn===true);o.onclick=()=>{dressOn=dressOn!==true;skirtOn=bareLegs=false;pick()};d.append(o);for(const w of sel.g==="f"?DRESS:[]){const e=document.createElement("button");e.className="none";e.dataset.k="dress-"+w.id;e.textContent=w.name;e.setAttribute("aria-pressed",dressOn===w.id);e.onclick=()=>{dressOn=dressOn===w.id?false:w.id;dressZ=null;skirtOn=bareLegs=false;pick()};d.append(e)}}return d},size=x=>[x,x==="sample"?"예시":x];
+  $("items").replaceChildren(row("체형",(D.bodies??[["f","여자 168/58"],["m","남자 168/58"]]).filter(b=>D.products.some(p=>p.g.includes(b[0]))),"g"),
+    ...(tops.length?[row("상의",[["","안 입음"],...tops.map(p=>[p.id,p.name])],"t")]:[]),...(U?[row("└ 사이즈",U.sizes.map(size),"ts")]:[]),...(U?[fabrics()]:[]),row("하의",lows.map(p=>[p.id,p.name]),"p"),...(typeof dressOn==="string"?dressRows():[row("└ 사이즈",P.sizes.map(size),"s"),...advice(P)]));
+  {const F=U?.fabric_photo,z=$("zoom");$("fab").hidden=!F;if(!F){z.hidden=true;press("fab",false)}else{z.querySelector("img").src=F;const g=D.items[`${sel.g}/${U.id}_${sel.ts}`]?.cloth?.gsm;z.querySelector("figcaption").innerHTML=`<b>${U.name}</b><br>소재: ${U.note.split(". ")[0]}<br>무게: ${g?g+"g/㎡":"상품 자료에 없음"}<br>두께·신축성: 상품 자료에 없음`}$("fab").onclick=()=>{z.hidden=!z.hidden;press("fab",!z.hidden)}}
+  const it=D.items[`${sel.g}/${sel.p}_${sel.s}`],tk=U&&`${sel.g}/${sel.t}_${sel.ts}`,ut=tk&&D.items[tk];
+  try{await load({...it,fit:dressCut?DRESS.find(w=>w.id===dressOn).fit[dressZ]:{...(ut?{chest:ut.fit.chest}:{}),...it.fit},url:`./out/${sel.g}/${sel.p}_${sel.s}.glb`,top:tk?`./out/${tk}.glb`:null,note:[swap&&U?`<b>${KIND[swap].ko}로 바꿔 본 모습 (실제 상품 아님)</b>`:"",U&&`<b>${U.name}</b><br>소재: ${U.note||"상품 자료에 없음"}`,`<b>${P.name}</b><br>소재: ${P.note||"상품 자료에 없음"}`].filter(Boolean).join("<br>"),known:true,stale:()=>my!==picks});card();if(EMBED&&my===picks&&A.skirt?.maps)A.feel=new DressFeel(A.skirt);else if(EMBED&&my===picks&&!A.skirt){const me=A,f=await loadFeel(`./out/feel/${sel.g}/${sel.p}_${sel.s}.bin`,A).catch(()=>null);if(f&&A===me){A.feel=f;PULL.value=2}}}catch(e){say("옷을 불러오지 못했습니다: "+e.message)}
+}
+setRoom("fit");async function sizes(){const top=!!sel.t,p=by(top?sel.t:sel.p),L=p.by?.[sel.g]??p.sizes,key=top?"ts":"s",keep=sel[key],box=$("compare"),out=[];say("사이즈별 모습을 그리는 중");const was=act,wasS=source;source="walk";act="stand";lm=img=null;const rv=room.visible;
+  const hold=frame0;frame0=true;const vp=view.position.clone(),tg=orbit.target.clone();try{for(const z of L){if(!D.items[`${sel.g}/${p.id}_${z}`])continue;sel[key]=z;await pick();cur.splice(0,4,...POSE.stand);for(let i=0;i<24;i++){lm=stillPose(.03);pose(.05);cloth(.016);mush();sway(.016)}
+    room.visible=false;const asp=view.aspect,sz=R.getSize(new T.Vector2()),pr=R.getPixelRatio();R.setPixelRatio(1);R.setSize(300,520,false);view.aspect=300/520;view.updateProjectionMatrix();view.position.set(0,1,2.95);view.lookAt(0,.84,0);R.render(scene,view);const front=$("gl").toDataURL();view.position.set(2.95,1,0);view.lookAt(0,.84,0);R.render(scene,view);const side=$("gl").toDataURL();R.setPixelRatio(pr);R.setSize(sz.x,sz.y,false);view.aspect=asp;view.updateProjectionMatrix();
+    const f=D.items[`${sel.g}/${p.id}_${z}`].fit,k=top?"chest":"waist",e=f[k]?.ease;out.push(`<figure data-z="${z}" class="${z===keep?"on":""}"><div><img src="${front}" alt="${z} 앞모습"><img src="${side}" alt="${z} 옆모습"></div><figcaption><b>${z}</b> ${KOP[k]} ${e===undefined?"-":e<-.5?`<i>${(-e).toFixed(1)}cm 부족</i>`:`${e.toFixed(1)}cm 여유`}</figcaption></figure>`)}
+  }finally{room.visible=rv;view.position.copy(vp);orbit.target.copy(tg);orbit.update();sel[key]=keep;await pick();act=was;source=wasS;frame0=hold}
+  box.innerHTML=`<header><b>${p.name}</b><button id="shade" aria-pressed="false">실루엣만 보기</button><button id="shut">닫기</button></header><div class="rowz">${out.join("")}</div>`;box.hidden=false;$("shade").onclick=e=>{const on=box.classList.toggle("dark");e.target.setAttribute("aria-pressed",on)};$("shut").onclick=()=>box.hidden=true;for(const g of box.querySelectorAll("figure"))g.onclick=()=>{sel[key]=g.dataset.z;box.hidden=true;pick()};say("마음에 드는 사이즈를 누르면 바로 입습니다")}
+$("tense").onclick=()=>{PULL.value=PULL.value?0:1;UI.easeOn.value=PULL.value;press("tense",!!PULL.value);press("ease",false);$("legend").hidden=!PULL.value;$("legend").querySelector("div").innerHTML=PULL.value?"<span>많이 당김</span><span></span><span>안 당김</span>":"<span>꽉 낌</span><span>잘 맞음</span><span>여유 많음</span>";if(!PULL.value)pick();else say("움직이면 엔진이 계산한 천의 당김이 색으로 보입니다")};
+$("sizes").onclick=()=>arOn?say("사이즈 비교는 아바타 화면에서 볼 수 있습니다"):sizes();
+for(const[k,q]of Object.entries(ROOMS)){const b=document.createElement("button");b.textContent=q.ko;b.dataset.r=k;b.setAttribute("aria-pressed",k==="fit");b.onclick=()=>{setRoom(k);if(UI.glow.value)$("glow").click();for(const c of $("rooms").children)if(c.dataset.r)c.setAttribute("aria-pressed",c===b)};$("rooms").append(b)}
+mode();await pick();say("준비됨. 아바타는 끌어서 돌려 볼 수 있고, 웹캠 시작 → 내 몸에 입히기로 직접 입어 볼 수 있습니다");
+// 사이즈 비교 화면(fit_compare.html) 안에서 쓰일 때: 동작과 보는 방향을 옆 화면과 맞춘다
+// ?meter 로 열면 웹캠 없이 아바타 동작별 지연을 바로 잰다. 옷과 물리 계산이 준비될 때까지 기다린다
+if(new URLSearchParams(location.search).has("meter")){const t=setInterval(()=>{if(source==="walk"&&A?.phys?.x){clearInterval(t);setTimeout(()=>$("meter").click(),1500)}},300)}
+if(EMBED){let quiet=false;const same=e=>e.source===parent&&e.origin===location.origin;addEventListener("message",e=>{if(!same(e))return;const m=e.data;if(m.act){source="walk";act=m.act;hop=clock=0;lm=img=null}if(m.view){quiet=true;view.position.fromArray(m.view);orbit.target.fromArray(m.look);orbit.update();quiet=false}});orbit.addEventListener("change",()=>{if(!quiet)parent.postMessage({view:view.position.toArray(),look:orbit.target.toArray()},location.origin)});parent.postMessage({ready:1},location.origin)}
+requestAnimationFrame(frame);
+</script></body></html>

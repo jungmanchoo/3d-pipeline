@@ -1,0 +1,10 @@
+numpy
+scipy
+pillow
+opencv-python-headless
+numba
+# 새 체형을 만들 때만 필요
+anny
+torch
+# 시험용
+pytest

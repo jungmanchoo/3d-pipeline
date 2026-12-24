@@ -1,0 +1,140 @@
+{
+  "$defs": {
+    "FileRef": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "minLength": 1,
+          "pattern": "^([^./\\\\:][^/\\\\:]*|\\.[^./\\\\:][^/\\\\:]*|\\.\\.[^/\\\\:]+)(/([^./\\\\][^/\\\\]*|\\.[^./\\\\][^/\\\\]*|\\.\\.[^/\\\\]+))*$",
+          "title": "Path",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "title": "FileRef",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "MaterialBundle": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "minLength": 1
+          },
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "params"
+      ],
+      "title": "MaterialBundle",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "chart_items_cm": {
+      "additionalProperties": {
+        "exclusiveMinimum": 0,
+        "type": "number"
+      },
+      "propertyNames": {
+        "enum": [
+          "shoulder_width",
+          "chest_circumference",
+          "waist_circumference",
+          "total_length",
+          "sleeve_length",
+          "hip_circumference",
+          "front_rise",
+          "back_rise",
+          "thigh_circumference",
+          "hem_circumference"
+        ]
+      },
+      "title": "Chart Items Cm",
+      "type": "object"
+    },
+    "design_params": {
+      "additionalProperties": {
+        "$ref": "#/$defs/JsonValue"
+      },
+      "title": "Design Params",
+      "type": "object"
+    },
+    "garment": {
+      "default": "tshirt",
+      "enum": [
+        "tshirt",
+        "hoodie",
+        "sweatshirt",
+        "zipup",
+        "shirt",
+        "jacket",
+        "dress",
+        "pants",
+        "shorts",
+        "skirt"
+      ],
+      "title": "Garment",
+      "type": "string"
+    },
+    "material": {
+      "$ref": "#/$defs/MaterialBundle"
+    },
+    "pattern_id": {
+      "minLength": 1,
+      "title": "Pattern Id",
+      "type": "string"
+    },
+    "reference_body": {
+      "$ref": "#/$defs/FileRef"
+    },
+    "resolution_cm": {
+      "exclusiveMinimum": 0,
+      "title": "Resolution Cm",
+      "type": "number"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "size": {
+      "minLength": 1,
+      "title": "Size",
+      "type": "string"
+    }
+  },
+  "required": [
+    "pattern_id",
+    "size",
+    "chart_items_cm",
+    "reference_body",
+    "design_params",
+    "resolution_cm",
+    "material"
+  ],
+  "title": "PatternSpec",
+  "type": "object"
+}

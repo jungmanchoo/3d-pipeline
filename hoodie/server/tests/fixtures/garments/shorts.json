@@ -1,0 +1,15 @@
+{
+  "source": "made up",
+  "garment": "shorts",
+  "length_reference": "hps",
+  "raw": {
+    "S": {"총장": 46, "허리단면": 34, "엉덩이단면": 52, "허벅지단면": 31, "밑단단면": 27, "앞밑위": 30, "뒷밑위": 40},
+    "M": {"총장": 48, "허리단면": 36, "엉덩이단면": 54, "허벅지단면": 32.5, "밑단단면": 28, "앞밑위": 31, "뒷밑위": 41},
+    "L": {"총장": 50, "허리단면": 38, "엉덩이단면": 56, "허벅지단면": 34, "밑단단면": 29, "앞밑위": 32, "뒷밑위": 42}
+  },
+  "expected": {
+    "S": {"total_length": 46.0, "waist_circumference": 68.0, "hip_circumference": 104.0, "thigh_circumference": 62.0, "hem_circumference": 54.0, "front_rise": 30.0, "back_rise": 40.0},
+    "M": {"total_length": 48.0, "waist_circumference": 72.0, "hip_circumference": 108.0, "thigh_circumference": 65.0, "hem_circumference": 56.0, "front_rise": 31.0, "back_rise": 41.0},
+    "L": {"total_length": 50.0, "waist_circumference": 76.0, "hip_circumference": 112.0, "thigh_circumference": 68.0, "hem_circumference": 58.0, "front_rise": 32.0, "back_rise": 42.0}
+  }
+}

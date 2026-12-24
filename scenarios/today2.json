@@ -1,0 +1,111 @@
+[
+ {
+  "title": "빅사이즈",
+  "why": "모델에게 맞는 옷이 내게도 맞을까요? 어디가 몇 cm 모자라는지 보여줍니다.",
+  "buttons": [
+   "L",
+   "XL",
+   "XXL"
+  ],
+  "first": 1,
+  "caution": "상의의 목둘레와 소매통은 치수표에 없어 추정했습니다. 맨투맨은 XL까지만 있어 XXL에서도 XL을 입혔습니다.",
+  "cols": [
+   {
+    "label": "165cm / 58kg",
+    "who": "f",
+    "height": 165,
+    "weight": 58,
+    "looks": [
+     {
+      "top": [
+       "mint",
+       "L"
+      ],
+      "pants": [
+       "bluedenim",
+       "L"
+      ]
+     },
+     {
+      "top": [
+       "mint",
+       "XL"
+      ],
+      "pants": [
+       "bluedenim",
+       "XL"
+      ]
+     },
+     {
+      "top": [
+       "mint",
+       "XL"
+      ],
+      "pants": [
+       "bluedenim",
+       "XXL"
+      ]
+     }
+    ]
+   },
+   {
+    "label": "165cm / 80kg",
+    "who": "f",
+    "height": 165,
+    "weight": 80,
+    "looks": [
+     {
+      "top": [
+       "mint",
+       "L"
+      ],
+      "pants": [
+       "bluedenim",
+       "L"
+      ]
+     },
+     {
+      "top": [
+       "mint",
+       "XL"
+      ],
+      "pants": [
+       "bluedenim",
+       "XL"
+      ]
+     },
+     {
+      "top": [
+       "mint",
+       "XL"
+      ],
+      "pants": [
+       "bluedenim",
+       "XXL"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "title": "맞춤 정장",
+  "why": "면접 날짜가 정해져 있어, 맞지 않으면 교환할 시간이 없습니다.",
+  "product": "suit",
+  "size": "066",
+  "caution": "정장 바지만 됩니다. 맞춤 치수는 몸 둘레에 여유분을 더한 값이며 실제 재단용으로 검증하지 않았습니다.",
+  "tailor": {
+   "waist": 2,
+   "hip": 10,
+   "thigh": 12
+  },
+  "people": [
+   {
+    "label": "여자 162cm / 5Xkg",
+    "who": "f",
+    "height": 162,
+    "weight": 58
+   }
+  ]
+ }
+]

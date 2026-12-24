@@ -1,0 +1,296 @@
+{
+  "$defs": {
+    "Fabric": {
+      "additionalProperties": false,
+      "description": "What the product info page says (docs/specs/product-reader.md \"Fabric and info page\").",
+      "properties": {
+        "colours": {
+          "default": [],
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Colours",
+          "type": "array"
+        },
+        "composition": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Fibre"
+          },
+          "title": "Composition",
+          "type": "array"
+        },
+        "size_by_height": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/HeightSize"
+          },
+          "title": "Size By Height",
+          "type": "array"
+        },
+        "stretch": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "slight",
+                "medium",
+                "high"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stretch"
+        },
+        "thickness": {
+          "anyOf": [
+            {
+              "enum": [
+                "thin",
+                "medium",
+                "thick"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Thickness"
+        }
+      },
+      "title": "Fabric",
+      "type": "object"
+    },
+    "Fibre": {
+      "additionalProperties": false,
+      "properties": {
+        "fibre": {
+          "minLength": 1,
+          "title": "Fibre",
+          "type": "string"
+        },
+        "percent": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Percent",
+          "type": "number"
+        }
+      },
+      "required": [
+        "fibre",
+        "percent"
+      ],
+      "title": "Fibre",
+      "type": "object"
+    },
+    "GarmentFeatures": {
+      "additionalProperties": false,
+      "properties": {
+        "drop_shoulder": {
+          "title": "Drop Shoulder",
+          "type": "boolean"
+        },
+        "elastic_waist": {
+          "default": false,
+          "title": "Elastic Waist",
+          "type": "boolean"
+        },
+        "hood": {
+          "title": "Hood",
+          "type": "boolean"
+        },
+        "leg": {
+          "anyOf": [
+            {
+              "enum": [
+                "wide",
+                "straight"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Leg"
+        },
+        "pleats_per_side": {
+          "default": 0,
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Pleats Per Side",
+          "type": "integer"
+        },
+        "pocket": {
+          "title": "Pocket",
+          "type": "boolean"
+        },
+        "rib_cuff": {
+          "title": "Rib Cuff",
+          "type": "boolean"
+        },
+        "rib_hem": {
+          "title": "Rib Hem",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "drop_shoulder",
+        "hood",
+        "pocket",
+        "rib_cuff",
+        "rib_hem"
+      ],
+      "title": "GarmentFeatures",
+      "type": "object"
+    },
+    "HeightSize": {
+      "additionalProperties": false,
+      "properties": {
+        "max_cm": {
+          "anyOf": [
+            {
+              "maximum": 250,
+              "minimum": 100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Cm"
+        },
+        "min_cm": {
+          "maximum": 250,
+          "minimum": 100,
+          "title": "Min Cm",
+          "type": "number"
+        },
+        "size": {
+          "minLength": 1,
+          "title": "Size",
+          "type": "string"
+        }
+      },
+      "required": [
+        "size",
+        "min_cm"
+      ],
+      "title": "HeightSize",
+      "type": "object"
+    },
+    "PrintRegion": {
+      "additionalProperties": false,
+      "properties": {
+        "bbox_px": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "title": "Bbox Px",
+          "type": "array"
+        },
+        "panel": {
+          "enum": [
+            "front",
+            "back"
+          ],
+          "title": "Panel",
+          "type": "string"
+        },
+        "photo": {
+          "enum": [
+            "front",
+            "back"
+          ],
+          "title": "Photo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "panel",
+        "photo",
+        "bbox_px"
+      ],
+      "title": "PrintRegion",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What the product photos say about a garment (docs/specs/motion-fit.md). Never sets a cm.",
+  "properties": {
+    "category": {
+      "enum": [
+        "tshirt",
+        "hoodie",
+        "sweatshirt",
+        "zipup",
+        "shirt",
+        "jacket",
+        "dress",
+        "pants",
+        "shorts",
+        "skirt"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "colour_rgb": {
+      "items": {
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "title": "Colour Rgb",
+      "type": "array"
+    },
+    "fabric": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Fabric"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "features": {
+      "$ref": "#/$defs/GarmentFeatures"
+    },
+    "prints": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PrintRegion"
+      },
+      "title": "Prints",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "category",
+    "features",
+    "colour_rgb"
+  ],
+  "title": "GarmentDesign",
+  "type": "object"
+}

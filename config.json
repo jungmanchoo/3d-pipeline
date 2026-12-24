@@ -1,0 +1,36 @@
+{
+  "bodies": [
+    {
+      "id": "f",
+      "label": "여자 162/5X",
+      "gender": 1,
+      "height": 162,
+      "weight": 58
+    },
+    {
+      "id": "b",
+      "wears": "f",
+      "label": "빅사이즈 165/80",
+      "gender": 1,
+      "height": 165,
+      "weight": 80
+    },
+    {
+      "id": "c",
+      "wears": "k",
+      "label": "아동 120/23",
+      "gender": 0.5,
+      "height": 120,
+      "weight": 23,
+      "age": 0.33
+    },
+    {
+      "id": "k",
+      "label": "아동 130/28",
+      "gender": 0.5,
+      "height": 130,
+      "weight": 28,
+      "age": 0.33
+    }
+  ]
+}

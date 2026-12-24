@@ -1,0 +1,15 @@
+{
+  "source": "made up",
+  "garment": "jacket",
+  "length_reference": "hps",
+  "raw": {
+    "S": {"총장": 68, "어깨너비": 46, "가슴단면": 56, "소매길이": 61},
+    "M": {"총장": 70, "어깨너비": 48, "가슴단면": 59, "소매길이": 62},
+    "L": {"총장": 72, "어깨너비": 50, "가슴단면": 62, "소매길이": 63}
+  },
+  "expected": {
+    "S": {"total_length": 68.0, "shoulder_width": 46.0, "chest_circumference": 112.0, "sleeve_length": 61.0},
+    "M": {"total_length": 70.0, "shoulder_width": 48.0, "chest_circumference": 118.0, "sleeve_length": 62.0},
+    "L": {"total_length": 72.0, "shoulder_width": 50.0, "chest_circumference": 124.0, "sleeve_length": 63.0}
+  }
+}
